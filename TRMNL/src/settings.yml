@@ -1,0 +1,34 @@
+---
+name: Should I bring my umbrella today?
+description: An illustrated umbrella forecast.
+strategy: polling
+framework_version: '3.4.7'
+refresh_interval: 30
+polling_verb: GET
+polling_url: >-
+  https://api.open-meteo.com/v1/forecast?latitude={{ lat_lon | default: '41.3874,2.1686' | split: ',' | first | strip }}&longitude={{ lat_lon | default: '41.3874,2.1686' | split: ',' | last | strip }}&timezone=auto&timeformat=unixtime&forecast_hours=12&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&hourly=precipitation_probability,rain,showers,weather_code
+polling_headers: ''
+no_screen_padding: 'yes'
+dark_mode: 'no'
+custom_fields:
+  - keyname: lat_lon
+    field_type: lat_lon
+    name: Location
+    description: Search for a location. Defaults to Barcelona.
+    default: '41.3874,2.1686'
+    optional: true
+  - keyname: language
+    field_type: select
+    name: Language
+    default: spanish
+    options:
+      - Spanish
+      - English
+  - keyname: author_bio
+    field_type: author_bio
+    name: About This Plugin
+    description: >-
+      A little illustrated forecast with a big, clear yes or no.
+      The artwork changes with the weather, and a quick glance tells you when rain
+      is most likely, how warm it is, and what to expect from wind and humidity.
+      Weather data by Open-Meteo (https://open-meteo.com/).

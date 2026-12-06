@@ -1,0 +1,16 @@
+{% render 'umbrella_view',
+  format: 'quadrant',
+  state: state,
+  lang: lang,
+  question: question,
+  answer: answer,
+  detail: detail,
+  art_url: umbrella_art_url,
+  temperature: current.temperature_2m,
+  rain_chance: rain_chance,
+  peak_probability: peak_probability,
+  wind_copy: wind_copy,
+  wind: current.wind_speed_10m,
+  humidity_copy: humidity_copy,
+  humidity: current.relative_humidity_2m
+%}

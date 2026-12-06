@@ -1,0 +1,275 @@
+{%- assign fields = trmnl.plugin_settings.custom_fields_values -%}
+{%- assign language = fields.language | default: 'Spanish' | downcase -%}
+{%- assign lang = 'es' -%}
+{%- assign question = '¿Me llevo hoy el paraguas?' -%}
+{%- assign yes = 'SÍ' -%}
+{%- assign no_data = 'Sin datos' -%}
+{%- assign drizzle_copy = 'Con un chubasquero basta.' -%}
+{%- assign rain_copy = 'Lluvia' -%}
+{%- assign rain_chance = 'Precip. máx.' -%}
+{%- assign wind_copy = 'Viento' -%}
+{%- assign humidity_copy = 'Humedad' -%}
+{%- assign phrases = '¡Que vaya bien el día!|¡Hasta luego!|Que te cunda.|Venga, tú puedes.|Que no falte el café.|Ve con calma.|¡Ánimo con lo de hoy!|¡A por el día!|Cuídate mucho.|¡Va, que ya es viernes!' | split: '|' -%}
+{%- if language == 'english' -%}
+  {%- assign lang = 'en' -%}
+  {%- assign question = 'Should I bring my umbrella today?' -%}
+  {%- assign yes = 'YES' -%}
+  {%- assign no_data = 'No data' -%}
+  {%- assign drizzle_copy = 'A rain jacket should do.' -%}
+  {%- assign rain_copy = 'Rain' -%}
+  {%- assign rain_chance = 'Peak precip.' -%}
+  {%- assign wind_copy = 'Wind' -%}
+  {%- assign humidity_copy = 'Humidity' -%}
+  {%- assign phrases = "Have a good one!|See you tonight!|You've got this.|Don't forget your lunch.|Hope it's an easy one.|Take it easy out there.|Text me when you get there.|One thing at a time.|Go get ’em!|It's Friday. We made it!" | split: '|' -%}
+{%- endif -%}
+
+{%- assign now_utc = trmnl.system.timestamp_utc | default: 'now' | date: '%s' | plus: 0 -%}
+{%- assign weather_age = now_utc | minus: current.time -%}
+{%- assign utc_offset = utc_offset_seconds | default: 0 -%}
+{%- assign local_now = now_utc | plus: utc_offset -%}
+{%- assign next_hour = local_now | divided_by: 3600 | floor | plus: 1 | times: 3600 | minus: utc_offset -%}
+{%- assign valid_hours = 0 -%}
+{%- assign peak_probability = 0 -%}
+{%- assign event_score = 0 -%}
+{%- assign previous_probability = 0 -%}
+{%- assign previous_rain = 0 -%}
+{%- assign previous_code = 0 -%}
+{%- assign drizzle = false -%}
+{%- assign thunder = false -%}
+
+{%- comment -%}
+Open-Meteo stamps each hourly total at the end of its hour.
+Count ten consecutive bins, starting with the one in progress.
+Percentages describe precipitation. The amount test uses liquid rain and showers.
+{%- endcomment -%}
+{%- if current.time and weather_age >= 0 and weather_age < 5400 -%}
+  {%- for hour in hourly.time -%}
+    {%- if hour < next_hour -%}{%- continue -%}{%- endif -%}
+    {%- if hour != next_hour -%}{%- break -%}{%- endif -%}
+    {%- assign i = forloop.index0 -%}
+    {%- assign probability = hourly.precipitation_probability[i] -%}
+    {%- assign rain = hourly.rain[i] -%}
+    {%- assign showers = hourly.showers[i] -%}
+    {%- if probability == nil or rain == nil or showers == nil -%}{%- break -%}{%- endif -%}
+    {%- assign number = probability | plus: 0 -%}
+    {%- assign rain_number = rain | plus: 0 -%}
+    {%- assign showers_number = showers | plus: 0 -%}
+    {%- if probability != number or probability < 0 or probability > 100 or rain != rain_number or rain < 0 or showers != showers_number or showers < 0 -%}
+      {%- break -%}
+    {%- endif -%}
+    {%- assign valid_hours = valid_hours | plus: 1 -%}
+    {%- assign next_hour = next_hour | plus: 3600 -%}
+    {%- assign liquid_tenths = rain | plus: showers | times: 10 | round -%}
+    {%- assign code = hourly.weather_code[i] | default: 0 -%}
+    {%- assign peak_probability = peak_probability | at_least: probability -%}
+    {%- assign score = probability | times: liquid_tenths -%}
+    {%- assign pair_tenths = previous_rain | plus: liquid_tenths -%}
+    {%- assign candidate_hour = hour -%}
+    {%- assign candidate_probability = probability -%}
+    {%- assign candidate_rain = liquid_tenths -%}
+    {%- assign qualifies = false -%}
+    {%- if probability >= 40 and liquid_tenths > 0 -%}
+      {%- assign drizzle = true -%}
+    {%- endif -%}
+    {%- if probability >= 50 and liquid_tenths >= 10 -%}
+      {%- assign qualifies = true -%}
+      {%- if code >= 95 -%}{%- assign thunder = true -%}{%- endif -%}
+    {%- endif -%}
+    {%- if probability >= 40 and previous_probability >= 40 and pair_tenths >= 10 and liquid_tenths > 0 and previous_rain > 0 -%}
+      {%- assign qualifies = true -%}
+      {%- if code >= 95 or previous_code >= 95 -%}{%- assign thunder = true -%}{%- endif -%}
+      {%- assign previous_score = previous_probability | times: previous_rain -%}
+      {%- if previous_score >= score -%}
+        {%- assign candidate_hour = hour | minus: 3600 -%}
+        {%- assign candidate_probability = previous_probability -%}
+        {%- assign candidate_rain = previous_rain -%}
+        {%- assign score = previous_score -%}
+      {%- endif -%}
+    {%- endif -%}
+    {%- if qualifies and score > event_score -%}
+      {%- assign event_score = score -%}
+      {%- assign event_hour = candidate_hour -%}
+      {%- assign event_probability = candidate_probability -%}
+      {%- assign event_rain = candidate_rain -%}
+    {%- endif -%}
+    {%- assign previous_probability = probability -%}
+    {%- assign previous_rain = liquid_tenths -%}
+    {%- assign previous_code = code -%}
+    {%- if valid_hours == 10 -%}{%- break -%}{%- endif -%}
+  {%- endfor -%}
+{%- endif -%}
+
+{%- assign state = 'unknown' -%}
+{%- assign answer = no_data -%}
+{%- assign day_index = local_now | divided_by: 86400 | floor -%}
+{%- assign month = local_now | date: '%m' | plus: 0 -%}
+{%- assign current_code = current.weather_code | default: 100 -%}
+{%- assign current_temp = current.temperature_2m | default: 0 -%}
+{%- assign current_wind = current.wind_speed_10m | default: 0 -%}
+{%- assign art_options = '' -%}
+{%- if valid_hours == 10 -%}
+  {%- if event_score > 0 -%}
+    {%- assign state = 'rain' -%}
+    {%- assign answer = yes -%}
+    {%- assign local_end = event_hour | plus: utc_offset -%}
+    {%- assign local_start = local_end | minus: 3600 -%}
+    {%- capture detail -%}{{ rain_copy }} {{ local_start | date: '%H:%M' }}–{{ local_end | date: '%H:%M' }} · {{ event_probability }}%{%- endcapture -%}
+    {%- if thunder -%}
+      {%- assign art_options = 'thundery-rain' -%}
+    {%- elsif current_wind >= 30 -%}
+      {%- assign art_options = 'windy-rain' -%}
+    {%- elsif event_rain >= 25 -%}
+      {%- assign art_options = 'house-heavy-rain|rain-walk' -%}
+    {%- elsif current_code <= 1 -%}
+      {%- assign art_options = 'sunny-rain|st-jordi-rain' -%}
+    {%- else -%}
+      {%- assign art_options = 'rain-walk|sharing-umbrella|st-jordi-rain' -%}
+    {%- endif -%}
+  {%- else -%}
+    {%- assign state = 'dry' -%}
+    {%- assign answer = 'NO' -%}
+    {%- if drizzle -%}
+      {%- assign detail = drizzle_copy -%}
+      {%- assign art_options = 'tiny-rain-flowers|sunny-day' -%}
+    {%- else -%}
+      {%- assign phrase_index = day_index | modulo: 9 -%}
+      {%- assign weekday = local_now | date: '%w' -%}
+      {%- if weekday == '5' -%}{%- assign phrase_index = 9 -%}{%- endif -%}
+      {%- assign detail = phrases[phrase_index] -%}
+      {%- if current_temp >= 27 and current_code <= 2 -%}
+        {%- assign art_options = 'summer-heat|lake-sunny|summer-beach|summer-watermelon' -%}
+      {%- elsif current_code >= 51 and current_code <= 82 -%}
+        {%- assign art_options = 'sunny-after-rain' -%}
+      {%- elsif month >= 9 and month <= 11 -%}
+        {%- assign art_options = 'hazy-no-rain|sunny-day' -%}
+      {%- else -%}
+        {%- assign art_options = 'sunny-day|sunny-going-shopping' -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endif -%}
+  {%- assign art_options = art_options | split: '|' -%}
+  {%- assign art_index = day_index | modulo: art_options.size -%}
+  {%- assign umbrella_art = art_options[art_index] -%}
+  {%- assign umbrella_art_url = umbrella_art | prepend: 'https://raw.githubusercontent.com/taichikuji/trmnl-umbrella-today-plugin/main/media/' | append: '.png' -%}
+{%- endif -%}
+
+<style>
+  .trmnl .view .umbrella.layout {
+    container-type: size;
+    overflow: hidden;
+    display: block;
+    padding: 0;
+    color: #141414;
+    background: #fff;
+    font-family: Georgia, "Liberation Serif", serif;
+  }
+
+  .umbrella__page {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+    grid-template-areas: "copy art" "weather weather";
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    padding: 5cqh 5cqw 4cqh;
+  }
+
+  .umbrella__copy { grid-area: copy; position: relative; z-index: 1; }
+  .umbrella__question { display: block; font-size: 4cqw; font-weight: 650; line-height: 1.12; }
+  .umbrella__answer {
+    margin: 2cqh 0 1.5cqh;
+    font-size: min(18cqw, 32cqh);
+    font-weight: 800;
+    line-height: .96;
+    letter-spacing: -.075em;
+  }
+  .umbrella__detail { font-size: 2.45cqw; line-height: 1.25; font-weight: 550; }
+
+  .umbrella__art {
+    grid-area: art;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+    object-position: center;
+  }
+
+  .umbrella__weather {
+    grid-area: weather;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    column-gap: 2cqw;
+    row-gap: .35em;
+    border-top: 1px solid currentColor;
+    padding-top: 2.3cqh;
+    font-size: 2cqw;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+  .umbrella__weather span { white-space: nowrap; }
+  .umbrella__weather strong { font-weight: 750; }
+
+  .umbrella--half_horizontal .umbrella__page { grid-template-columns: 39% 61%; padding-block: 4cqh; }
+  .umbrella--half_horizontal .umbrella__question { font-size: 2.85cqw; }
+  .umbrella--half_horizontal .umbrella__answer { font-size: min(14cqw, 43cqh); }
+  .umbrella--half_horizontal .umbrella__detail { font-size: 2cqw; }
+  .umbrella--half_horizontal .umbrella__weather { font-size: 1.85cqw; }
+
+  .umbrella--half_vertical .umbrella__page {
+    grid-template-columns: 100%;
+    grid-template-areas: "copy" "art" "weather";
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    text-align: center;
+    padding: 5cqh 6cqw 4cqh;
+  }
+  .umbrella--half_vertical .umbrella__question { font-size: 6.1cqw; text-wrap: balance; }
+  .umbrella--half_vertical .umbrella__answer { font-size: min(25cqw, 25cqh); }
+  .umbrella--half_vertical .umbrella__detail { font-size: 4.1cqw; }
+  .umbrella--half_vertical .umbrella__weather {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    font-size: 3.75cqw;
+    text-align: left;
+  }
+  .umbrella--half_vertical .umbrella__weather span:nth-child(even) { text-align: right; }
+
+  .umbrella--quadrant .umbrella__page { grid-template-columns: 45% 55%; padding: 5cqh 4cqw; }
+  .umbrella--quadrant .umbrella__question { font-size: 4.45cqw; }
+  .umbrella--quadrant .umbrella__answer { font-size: min(20cqw, 39cqh); }
+  .umbrella--quadrant .umbrella__detail { font-size: 3.65cqw; }
+  .umbrella--quadrant .umbrella__weather { display: none; }
+
+  .umbrella--unknown .umbrella__page {
+    grid-template: "copy" 1fr / 100%;
+    place-items: center;
+    text-align: center;
+  }
+  .umbrella--unknown .umbrella__answer { font-size: min(12cqw, 18cqh); letter-spacing: -.05em; }
+</style>
+
+{% template umbrella_view %}
+  <div class="layout umbrella umbrella--{{ format }} umbrella--{{ state }}" lang="{{ lang }}" data-umbrella-state="{{ state }}">
+    <div class="umbrella__page">
+      <div class="umbrella__copy">
+        <h1 class="umbrella__question">{{ question }}</h1>
+        <p class="umbrella__answer">{{ answer }}</p>
+        {% if detail != blank %}<p class="umbrella__detail">{{ detail }}</p>{% endif %}
+      </div>
+      {% if art_url != blank %}
+        <img class="image image-dither umbrella__art" src="{{ art_url | escape }}" alt="">
+      {% endif %}
+      {% if state != 'unknown' %}
+        <div class="umbrella__weather">
+          {% if temperature != nil %}<span><strong>{{ temperature | round }}°C</strong></span>{% endif %}
+          {% if state == 'dry' %}<span>{{ rain_chance }} <strong>{{ peak_probability }}%</strong></span>{% endif %}
+          {% if wind != nil %}<span>{{ wind_copy }} <strong>{{ wind | round }} km/h</strong></span>{% endif %}
+          {% if humidity != nil %}<span>{{ humidity_copy }} <strong>{{ humidity }}%</strong></span>{% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endtemplate %}
