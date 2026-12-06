@@ -31,4 +31,7 @@ custom_fields:
       A little illustrated forecast with a big, clear yes or no.
       The artwork changes with the weather, and a quick glance tells you when rain
       is most likely, how warm it is, and what to expect from wind and humidity.
-      Weather data by Open-Meteo (https://open-meteo.com/).
+      Weather data by <a href="https://open-meteo.com/">Open-Meteo</a>.
+    category: environment,art
+    learn_more_url: https://github.com/taichikuji/trmnl-umbrella-today-plugin/tree/main/TRMNL#setup
+    github_url: https://github.com/taichikuji/trmnl-umbrella-today-plugin

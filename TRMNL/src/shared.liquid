@@ -4,24 +4,83 @@
 {%- assign question = '¿Me llevo hoy el paraguas?' -%}
 {%- assign yes = 'SÍ' -%}
 {%- assign no_data = 'Sin datos' -%}
-{%- assign drizzle_copy = 'Con un chubasquero basta.' -%}
-{%- assign rain_copy = 'Lluvia' -%}
 {%- assign rain_chance = 'Precip. máx.' -%}
+{%- assign temperature_copy = 'Ahora' -%}
 {%- assign wind_copy = 'Viento' -%}
 {%- assign humidity_copy = 'Humedad' -%}
-{%- assign phrases = '¡Que vaya bien el día!|¡Hasta luego!|Que te cunda.|Venga, tú puedes.|Que no falte el café.|Ve con calma.|¡Ánimo con lo de hoy!|¡A por el día!|Cuídate mucho.|¡Va, que ya es viernes!' | split: '|' -%}
 {%- if language == 'english' -%}
   {%- assign lang = 'en' -%}
   {%- assign question = 'Should I bring my umbrella today?' -%}
   {%- assign yes = 'YES' -%}
   {%- assign no_data = 'No data' -%}
-  {%- assign drizzle_copy = 'A rain jacket should do.' -%}
-  {%- assign rain_copy = 'Rain' -%}
   {%- assign rain_chance = 'Peak precip.' -%}
+  {%- assign temperature_copy = 'Now' -%}
   {%- assign wind_copy = 'Wind' -%}
   {%- assign humidity_copy = 'Humidity' -%}
-  {%- assign phrases = "Have a good one!|See you tonight!|You've got this.|Don't forget your lunch.|Hope it's an easy one.|Take it easy out there.|Text me when you get there.|One thing at a time.|Go get ’em!|It's Friday. We made it!" | split: '|' -%}
 {%- endif -%}
+
+{%- capture scenes_json -%}
+{
+  "rain": {
+    "art": ["rain-walk", "sharing-umbrella", "st-jordi-rain"],
+    "es": "Hoy toca esquivar charcos",
+    "en": "Watch out for puddles"
+  },
+  "storm": {
+    "art": ["thundery-rain"],
+    "es": "Si truena, mejor a cubierto",
+    "en": "If it thunders, head inside"
+  },
+  "wind": {
+    "art": ["windy-rain"],
+    "es": "Sujeta bien el paraguas",
+    "en": "Hold on to that umbrella"
+  },
+  "heavy": {
+    "art": ["house-heavy-rain", "rain-walk"],
+    "es": "Hoy es día de sofá",
+    "en": "Good day to stay in"
+  },
+  "sunshowers": {
+    "art": ["sunny-rain", "st-jordi-rain"],
+    "es": "Hasta el sol pide paraguas",
+    "en": "A little sun between showers"
+  },
+  "drizzle": {
+    "art": ["tiny-rain-flowers"],
+    "es": "Con un chubasquero basta",
+    "en": "A rain jacket should do"
+  },
+  "clearing": {
+    "art": ["sunny-after-rain"],
+    "es": "Parece que escampa",
+    "en": "Looks like it’s clearing up"
+  },
+  "heat": {
+    "art": ["summer-heat", "lake-sunny", "summer-beach", "summer-watermelon"],
+    "es": "Busca un rato de sombra",
+    "en": "Find yourself a shady spot"
+  },
+  "autumn": {
+    "art": ["hazy-no-rain"],
+    "es": "Buen día para dar un paseo",
+    "en": "Good day for a walk"
+  },
+  "clear": {
+    "art": ["sunny-day", "sunny-going-shopping"],
+    "es": "¡Que vaya bien el día!",
+    "en": "Have a good one!"
+  },
+  "friday": {
+    "es": "¡Va, que ya es viernes!",
+    "en": "It’s Friday. We made it!"
+  },
+  "saturday": {
+    "es": "¡Disfruta del sábado!",
+    "en": "Enjoy your Saturday!"
+  }
+}
+{%- endcapture -%}
 
 {%- assign now_utc = trmnl.system.timestamp_utc | default: 'now' | date: '%s' | plus: 0 -%}
 {%- assign weather_age = now_utc | minus: current.time -%}
@@ -101,56 +160,63 @@ Percentages describe precipitation. The amount test uses liquid rain and showers
 
 {%- assign state = 'unknown' -%}
 {%- assign answer = no_data -%}
-{%- assign day_index = local_now | divided_by: 86400 | floor -%}
 {%- assign month = local_now | date: '%m' | plus: 0 -%}
 {%- assign current_code = current.weather_code | default: 100 -%}
 {%- assign current_temp = current.temperature_2m | default: 0 -%}
 {%- assign current_wind = current.wind_speed_10m | default: 0 -%}
-{%- assign art_options = '' -%}
+{%- assign scenes = scenes_json | parse_json -%}
+{%- assign matches = '' -%}
 {%- if valid_hours == 10 -%}
+  {%- assign display_probability = peak_probability -%}
   {%- if event_score > 0 -%}
     {%- assign state = 'rain' -%}
     {%- assign answer = yes -%}
+    {%- assign display_probability = event_probability -%}
     {%- assign local_end = event_hour | plus: utc_offset -%}
     {%- assign local_start = local_end | minus: 3600 -%}
-    {%- capture detail -%}{{ rain_copy }} {{ local_start | date: '%H:%M' }}–{{ local_end | date: '%H:%M' }} · {{ event_probability }}%{%- endcapture -%}
+    {%- capture rain_chance -%}{{ local_start | date: '%H:%M' }}–{{ local_end | date: '%H:%M' }}{%- endcapture -%}
     {%- if thunder -%}
-      {%- assign art_options = 'thundery-rain' -%}
-    {%- elsif current_wind >= 30 -%}
-      {%- assign art_options = 'windy-rain' -%}
-    {%- elsif event_rain >= 25 -%}
-      {%- assign art_options = 'house-heavy-rain|rain-walk' -%}
-    {%- elsif current_code <= 1 -%}
-      {%- assign art_options = 'sunny-rain|st-jordi-rain' -%}
-    {%- else -%}
-      {%- assign art_options = 'rain-walk|sharing-umbrella|st-jordi-rain' -%}
+      {%- assign matches = matches | append: 'storm|' -%}
     {%- endif -%}
+    {%- if current_wind >= 30 -%}
+      {%- assign matches = matches | append: 'wind|' -%}
+    {%- endif -%}
+    {%- if event_rain >= 25 -%}
+      {%- assign matches = matches | append: 'heavy|' -%}
+    {%- endif -%}
+    {%- if current_code <= 1 -%}
+      {%- assign matches = matches | append: 'sunshowers|' -%}
+    {%- endif -%}
+    {%- assign matches = matches | default: 'rain' -%}
   {%- else -%}
     {%- assign state = 'dry' -%}
     {%- assign answer = 'NO' -%}
     {%- if drizzle -%}
-      {%- assign detail = drizzle_copy -%}
-      {%- assign art_options = 'tiny-rain-flowers|sunny-day' -%}
+      {%- assign matches = 'drizzle' -%}
     {%- else -%}
-      {%- assign phrase_index = day_index | modulo: 9 -%}
-      {%- assign weekday = local_now | date: '%w' -%}
-      {%- if weekday == '5' -%}{%- assign phrase_index = 9 -%}{%- endif -%}
-      {%- assign detail = phrases[phrase_index] -%}
-      {%- if current_temp >= 27 and current_code <= 2 -%}
-        {%- assign art_options = 'summer-heat|lake-sunny|summer-beach|summer-watermelon' -%}
-      {%- elsif current_code >= 51 and current_code <= 82 -%}
-        {%- assign art_options = 'sunny-after-rain' -%}
-      {%- elsif month >= 9 and month <= 11 -%}
-        {%- assign art_options = 'hazy-no-rain|sunny-day' -%}
-      {%- else -%}
-        {%- assign art_options = 'sunny-day|sunny-going-shopping' -%}
+      {%- if current_code >= 51 and current_code <= 67 -%}
+        {%- assign matches = matches | append: 'clearing|' -%}
+      {%- elsif current_code >= 80 and current_code <= 82 -%}
+        {%- assign matches = matches | append: 'clearing|' -%}
       {%- endif -%}
+      {%- if current_temp >= 27 and current_code <= 2 -%}
+        {%- assign matches = matches | append: 'heat|' -%}
+      {%- endif -%}
+      {%- if month >= 9 and month <= 11 -%}
+        {%- assign matches = matches | append: 'autumn|' -%}
+      {%- endif -%}
+      {%- assign matches = matches | default: 'clear' -%}
     {%- endif -%}
   {%- endif -%}
-  {%- assign art_options = art_options | split: '|' -%}
-  {%- assign art_index = day_index | modulo: art_options.size -%}
-  {%- assign umbrella_art = art_options[art_index] -%}
-  {%- assign umbrella_art_url = umbrella_art | prepend: 'https://raw.githubusercontent.com/taichikuji/trmnl-umbrella-today-plugin/main/media/' | append: '.png' -%}
+  {%- assign scene_name = matches | split: '|' | sample -%}
+  {%- assign scene = scenes[scene_name] -%}
+  {%- assign umbrella_art_url = scene.art | sample | prepend: 'https://raw.githubusercontent.com/taichikuji/trmnl-umbrella-today-plugin/main/media/' | append: '.png' -%}
+  {%- assign detail = scene[lang] -%}
+  {%- if scene_name == 'clear' -%}
+    {%- assign weekday = local_now | date: '%w' -%}
+    {%- if weekday == '5' -%}{%- assign detail = scenes.friday[lang] -%}{%- endif -%}
+    {%- if weekday == '6' -%}{%- assign detail = scenes.saturday[lang] -%}{%- endif -%}
+  {%- endif -%}
 {%- endif -%}
 
 <style>
@@ -199,25 +265,26 @@ Percentages describe precipitation. The amount test uses liquid rain and showers
   .umbrella__weather {
     grid-area: weather;
     display: flex;
-    flex-wrap: wrap;
     justify-content: space-between;
     align-items: baseline;
-    column-gap: 2cqw;
-    row-gap: .35em;
+    gap: 2cqw;
     border-top: 1px solid currentColor;
-    padding-top: 2.3cqh;
-    font-size: 2cqw;
-    line-height: 1.2;
+    padding-top: 2cqh;
     font-variant-numeric: tabular-nums;
+    text-align: left;
   }
-  .umbrella__weather span { white-space: nowrap; }
-  .umbrella__weather strong { font-weight: 750; }
+  .umbrella__readings { display: flex; align-items: baseline; gap: 3cqw; }
+  .umbrella__stat { display: flex; align-items: baseline; gap: .45em; white-space: nowrap; }
+  .umbrella__label, .umbrella__extras { font-size: min(2.1cqw, 4cqh); }
+  .umbrella__number { font-size: min(4.4cqw, 7.5cqh); font-weight: 750; line-height: 1; }
+  .umbrella__extras { display: flex; gap: 2.5cqw; white-space: nowrap; }
 
   .umbrella--half_horizontal .umbrella__page { grid-template-columns: 39% 61%; padding-block: 4cqh; }
   .umbrella--half_horizontal .umbrella__question { font-size: 2.85cqw; }
   .umbrella--half_horizontal .umbrella__answer { font-size: min(14cqw, 43cqh); }
   .umbrella--half_horizontal .umbrella__detail { font-size: 2cqw; }
-  .umbrella--half_horizontal .umbrella__weather { font-size: 1.85cqw; }
+  .umbrella--half_horizontal .umbrella__label { font-size: 1.85cqw; }
+  .umbrella--half_horizontal .umbrella__number { font-size: min(3.2cqw, 12cqh); }
 
   .umbrella--half_vertical .umbrella__page {
     grid-template-columns: 100%;
@@ -229,19 +296,16 @@ Percentages describe precipitation. The amount test uses liquid rain and showers
   .umbrella--half_vertical .umbrella__question { font-size: 6.1cqw; text-wrap: balance; }
   .umbrella--half_vertical .umbrella__answer { font-size: min(25cqw, 25cqh); }
   .umbrella--half_vertical .umbrella__detail { font-size: 4.1cqw; }
-  .umbrella--half_vertical .umbrella__weather {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    font-size: 3.75cqw;
-    text-align: left;
-  }
-  .umbrella--half_vertical .umbrella__weather span:nth-child(even) { text-align: right; }
+  .umbrella--half_vertical .umbrella__readings { width: 100%; justify-content: space-between; }
+  .umbrella--half_vertical .umbrella__label { font-size: 3.75cqw; }
+  .umbrella--half_vertical .umbrella__number { font-size: 7.2cqw; }
 
   .umbrella--quadrant .umbrella__page { grid-template-columns: 45% 55%; padding: 5cqh 4cqw; }
   .umbrella--quadrant .umbrella__question { font-size: 4.45cqw; }
   .umbrella--quadrant .umbrella__answer { font-size: min(20cqw, 39cqh); }
   .umbrella--quadrant .umbrella__detail { font-size: 3.65cqw; }
-  .umbrella--quadrant .umbrella__weather { display: none; }
+  .umbrella--quadrant .umbrella__label { font-size: 3.4cqw; }
+  .umbrella--quadrant .umbrella__number { font-size: 5.2cqw; }
 
   .umbrella--unknown .umbrella__page {
     grid-template: "copy" 1fr / 100%;
@@ -264,10 +328,18 @@ Percentages describe precipitation. The amount test uses liquid rain and showers
       {% endif %}
       {% if state != 'unknown' %}
         <div class="umbrella__weather">
-          {% if temperature != nil %}<span><strong>{{ temperature | round }}°C</strong></span>{% endif %}
-          {% if state == 'dry' %}<span>{{ rain_chance }} <strong>{{ peak_probability }}%</strong></span>{% endif %}
-          {% if wind != nil %}<span>{{ wind_copy }} <strong>{{ wind | round }} km/h</strong></span>{% endif %}
-          {% if humidity != nil %}<span>{{ humidity_copy }} <strong>{{ humidity }}%</strong></span>{% endif %}
+          <div class="umbrella__readings">
+            {% if temperature != nil %}
+              <span class="umbrella__stat"><strong class="umbrella__number">{{ temperature | round }}°C</strong><span class="umbrella__label">{{ temperature_copy }}</span></span>
+            {% endif %}
+            <span class="umbrella__stat"><strong class="umbrella__number">{{ probability }}%</strong><span class="umbrella__label">{{ rain_chance }}</span></span>
+          </div>
+          {% if format == 'full' %}
+            <div class="umbrella__extras">
+              {% if wind != nil %}<span>{{ wind_copy }} <strong>{{ wind | round }} km/h</strong></span>{% endif %}
+              {% if humidity != nil %}<span>{{ humidity_copy }} <strong>{{ humidity }}%</strong></span>{% endif %}
+            </div>
+          {% endif %}
         </div>
       {% endif %}
     </div>

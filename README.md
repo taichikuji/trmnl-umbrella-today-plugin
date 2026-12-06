@@ -4,6 +4,10 @@ A little illustrated forecast for TRMNL. Get a clear yes or no, see when rain is
 
 <img width="150" alt="Works with TRMNL" src="https://trmnl.com/images/brand/badges/light/works-with-trmnl/trmnl-badge-works-with-light.svg" />
 
+![Rainy-day umbrella recommendation on TRMNL OG](TRMNL/media/preview_full.webp)
+
+Sample forecast. [All layout previews](TRMNL/README.md#previews).
+
 ## Settings
 
 - **Location** defaults to Barcelona. Search for a city or enter coordinates.
