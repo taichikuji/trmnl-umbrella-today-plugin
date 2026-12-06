@@ -1,5 +1,5 @@
 ---
-name: Should I bring my umbrella today?
+name: Should I bring an umbrella today?
 description: An illustrated umbrella forecast.
 strategy: polling
 framework_version: '3.4.7'

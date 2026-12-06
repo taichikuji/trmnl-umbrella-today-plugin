@@ -1,7 +1,7 @@
 {%- assign fields = trmnl.plugin_settings.custom_fields_values -%}
 {%- assign language = fields.language | default: 'Spanish' | downcase -%}
 {%- assign lang = 'es' -%}
-{%- assign question = '¿Me llevo hoy el paraguas?' -%}
+{%- assign question = '¿Me llevo el paraguas?' -%}
 {%- assign yes = 'SÍ' -%}
 {%- assign no_data = 'Sin datos' -%}
 {%- assign rain_chance = 'Precip. máx.' -%}
@@ -10,7 +10,7 @@
 {%- assign humidity_copy = 'Humedad' -%}
 {%- if language == 'english' -%}
   {%- assign lang = 'en' -%}
-  {%- assign question = 'Should I bring my umbrella today?' -%}
+  {%- assign question = 'Should I bring an umbrella?' -%}
   {%- assign yes = 'YES' -%}
   {%- assign no_data = 'No data' -%}
   {%- assign rain_chance = 'Peak precip.' -%}

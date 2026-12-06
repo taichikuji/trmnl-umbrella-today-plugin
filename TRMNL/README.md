@@ -1,4 +1,4 @@
-# Should I bring my umbrella today? for TRMNL
+# Should I bring an umbrella today? for TRMNL
 
 An illustrated umbrella recommendation with four layouts. Choose Spanish or English and set your location in TRMNL.
 

@@ -1,4 +1,4 @@
-# Should I bring my umbrella today?
+# Should I bring an umbrella today?
 
 A little illustrated forecast for TRMNL. Get a clear yes or no, see when rain is most likely, and check the temperature on your way out.
 
