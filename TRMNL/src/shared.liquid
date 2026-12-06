@@ -210,7 +210,7 @@ Percentages describe precipitation. The amount test uses liquid rain and showers
   {%- endif -%}
   {%- assign scene_name = matches | split: '|' | sample -%}
   {%- assign scene = scenes[scene_name] -%}
-  {%- assign umbrella_art_url = scene.art | sample | prepend: 'https://raw.githubusercontent.com/taichikuji/trmnl-umbrella-today-plugin/main/media/' | append: '.png' -%}
+  {%- assign umbrella_art_url = scene.art | sample | prepend: 'https://raw.githubusercontent.com/taichikuji/trmnl-umbrella-today-plugin/main/media/' | append: '.webp' -%}
   {%- assign detail = scene[lang] -%}
   {%- if scene_name == 'clear' -%}
     {%- assign weekday = local_now | date: '%w' -%}
