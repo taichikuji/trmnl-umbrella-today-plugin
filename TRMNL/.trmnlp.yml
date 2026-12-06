@@ -1,0 +1,12 @@
+# TRMNLP configuration
+---
+watch:
+  - src
+  - .trmnlp.yml
+
+custom_fields:
+  lat_lon: '41.3874,2.1686'
+  language: Spanish
+
+time_zone: Europe/Madrid
+transform_runtime: disabled

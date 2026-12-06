@@ -1,0 +1,17 @@
+# Should I bring my umbrella today? for TRMNL
+
+An illustrated umbrella recommendation with four layouts. Choose Spanish or English and set your location in TRMNL.
+
+## Setup
+
+1. Zip the **contents** of [src/](src/) so that `settings.yml` and the five Liquid files are at the root of the archive.
+2. Open **Plugins → Private Plugin → Import new** and select the ZIP.
+3. Choose a location and language, then refresh.
+
+The illustrations load from [this repository](../media/). The plugin uses native polling and Liquid.
+
+## Forecast
+
+The recommendation uses ten hourly forecast intervals, starting with the hour in progress. It recommends an umbrella when one hour has at least a 50% chance of precipitation and 1 mm of rain, or when two consecutive rainy hours each reach 40% and together reach 1 mm. Rain and showers count toward the amount. Missing or stale forecast data shows **No data**.
+
+Hourly precipitation probabilities come from [Open-Meteo](https://open-meteo.com/en/docs). They include precipitation such as snow. The recommendation uses liquid rain and showers.
