@@ -219,6 +219,7 @@ Percentages describe precipitation. The amount test uses liquid rain and showers
   {%- endif -%}
 {%- endif -%}
 
+{% template umbrella_view %}
 <style>
   .trmnl .view .umbrella.layout {
     container-type: size;
@@ -315,7 +316,6 @@ Percentages describe precipitation. The amount test uses liquid rain and showers
   .umbrella--unknown .umbrella__answer { font-size: min(12cqw, 18cqh); letter-spacing: -.05em; }
 </style>
 
-{% template umbrella_view %}
   <div class="layout umbrella umbrella--{{ format }} umbrella--{{ state }}" lang="{{ lang }}" data-umbrella-state="{{ state }}">
     <div class="umbrella__page">
       <div class="umbrella__copy">

@@ -1,17 +1,61 @@
-{% render 'umbrella_view',
-  format: 'full',
-  state: state,
-  lang: lang,
-  question: question,
-  answer: answer,
-  detail: detail,
-  art_url: umbrella_art_url,
-  temperature: current.temperature_2m,
-  rain_chance: rain_chance,
-  probability: display_probability,
-  temperature_copy: temperature_copy,
-  wind_copy: wind_copy,
-  wind: current.wind_speed_10m,
-  humidity_copy: humidity_copy,
-  humidity: current.relative_humidity_2m
-%}
+<div class="layout {% if state == 'unknown' %}layout--center{% else %}layout--row layout--left pl--8 pr--3 gap--small{% endif %}" lang="{{ lang }}" data-umbrella-state="{{ state }}">
+  <div class="flex flex--col {% if state == 'unknown' %}flex--center{% else %}flex--left w--64 shrink-0{% endif %} gap--medium">
+    <div class="flex flex--col {% if state == 'unknown' %}flex--center{% else %}flex--left{% endif %} gap--small">
+      <h1 class="title title--large">{{ question }}</h1>
+      <p class="value {% if state == 'unknown' %}value--large{% else %}value--xxxlarge{% endif %}">{{ answer }}</p>
+      {% if detail != blank %}
+        <p class="description description--xlarge">{{ detail }}</p>
+      {% endif %}
+    </div>
+
+    {% if state != 'unknown' %}
+      <dl class="grid grid--cols-2 gap--medium w--full">
+        {% if current.temperature_2m != nil %}
+          <div class="flex flex--col flex--left gap--none">
+            <dt class="label">{{ temperature_copy }}</dt>
+            <dd class="value value--small value--tnums">{{ current.temperature_2m | round }}°C</dd>
+          </div>
+        {% endif %}
+        <div class="flex flex--col flex--left gap--none">
+          <dt class="label">
+            {% if state == 'rain' %}
+              {% if lang == 'es' %}Lluvia{% else %}Rain{% endif %}
+            {% else %}
+              {{ rain_chance }}
+            {% endif %}
+          </dt>
+          <dd class="value value--small value--tnums">{{ display_probability }}%</dd>
+          {% if state == 'rain' %}
+            <dd class="label label--small">{{ rain_chance }}</dd>
+          {% endif %}
+        </div>
+        {% if current.relative_humidity_2m != nil %}
+          <div class="flex flex--col flex--left gap--none">
+            <dt class="label">{{ humidity_copy }}</dt>
+            <dd class="value value--small value--tnums">{{ current.relative_humidity_2m }}%</dd>
+          </div>
+        {% endif %}
+        {% if current.wind_speed_10m != nil %}
+          <div class="flex flex--col flex--left gap--none">
+            <dt class="label">{{ wind_copy }}</dt>
+            <dd class="value value--small value--tnums">{{ current.wind_speed_10m | round }} km/h</dd>
+          </div>
+        {% endif %}
+      </dl>
+    {% endif %}
+  </div>
+
+  {% if umbrella_art_url != blank %}
+    <div class="flex flex--center h--full w--0 grow">
+      <img class="image image-dither image--contain w--full h--full" src="{{ umbrella_art_url | escape }}" alt="">
+    </div>
+  {% endif %}
+</div>
+
+<div class="title_bar">
+  <span class="title">Should I bring an umbrella today?</span>
+  {% assign fetched_utc = trmnl.plugin_settings.data_fetched_utc | plus: 0 %}
+  {% if fetched_utc > 0 and utc_offset_seconds != nil %}
+    <span class="instance">{{ fetched_utc | plus: utc_offset_seconds | date: '%H:%M' }}</span>
+  {% endif %}
+</div>
