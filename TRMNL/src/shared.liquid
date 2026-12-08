@@ -1,21 +1,34 @@
 {%- assign fields = trmnl.plugin_settings.custom_fields_values -%}
 {%- assign language = fields.language | default: 'Spanish' | downcase -%}
 {%- assign lang = 'es' -%}
-{%- assign question = '¿Me llevo el paraguas?' -%}
-{%- assign yes = 'SÍ' -%}
-{%- assign no_data = 'Sin datos' -%}
-{%- assign rain_chance = 'Precip. máx.' -%}
-{%- assign wind_copy = 'Viento' -%}
-{%- assign humidity_copy = 'Humedad' -%}
-{%- if language == 'english' -%}
-  {%- assign lang = 'en' -%}
-  {%- assign question = 'Should I bring an umbrella?' -%}
-  {%- assign yes = 'YES' -%}
-  {%- assign no_data = 'No data' -%}
-  {%- assign rain_chance = 'Peak precip.' -%}
-  {%- assign wind_copy = 'Wind' -%}
-  {%- assign humidity_copy = 'Humidity' -%}
-{%- endif -%}
+{%- if language == 'english' -%}{%- assign lang = 'en' -%}{%- endif -%}
+{%- capture translations_json -%}
+{
+  "es": {
+    "question": "¿Me llevo el paraguas?",
+    "yes": "SÍ",
+    "no_data": "Sin datos",
+    "peak_precip": "Precip. máx.",
+    "wind": "Viento",
+    "humidity": "Humedad",
+    "temperature": "Temperatura",
+    "rain": "Lluvia"
+  },
+  "en": {
+    "question": "Should I bring an umbrella?",
+    "yes": "YES",
+    "no_data": "No data",
+    "peak_precip": "Peak precip.",
+    "wind": "Wind",
+    "humidity": "Humidity",
+    "temperature": "Temperature",
+    "rain": "Rain"
+  }
+}
+{%- endcapture -%}
+{%- assign translations = translations_json | parse_json -%}
+{%- assign copy = translations[lang] | default: translations.es -%}
+{%- assign rain_chance = copy.peak_precip -%}
 
 {%- capture scenes_json -%}
 {
@@ -157,7 +170,7 @@ Percentages describe precipitation. The amount test uses liquid rain and showers
 {%- endif -%}
 
 {%- assign state = 'unknown' -%}
-{%- assign answer = no_data -%}
+{%- assign answer = copy.no_data -%}
 {%- assign month = local_now | date: '%m' | plus: 0 -%}
 {%- assign current_code = current.weather_code | default: 100 -%}
 {%- assign current_temp = current.temperature_2m | default: 0 -%}
@@ -168,7 +181,7 @@ Percentages describe precipitation. The amount test uses liquid rain and showers
   {%- assign display_probability = peak_probability -%}
   {%- if event_score > 0 -%}
     {%- assign state = 'rain' -%}
-    {%- assign answer = yes -%}
+    {%- assign answer = copy.yes -%}
     {%- assign display_probability = event_probability -%}
     {%- assign local_end = event_hour | plus: utc_offset -%}
     {%- assign local_start = local_end | minus: 3600 -%}
@@ -261,12 +274,12 @@ Percentages describe precipitation. The amount test uses liquid rain and showers
   <dl class="grid grid--cols-2 gap--small w--full">
     {% if current.temperature_2m != nil %}
       <div class="flex flex--row flex--left gap--xsmall">
-        <dt class="shrink-0" aria-label="{% if lang == 'es' %}Temperatura{% else %}Temperature{% endif %}">{{ temperature_icon }}</dt>
+        <dt class="shrink-0" aria-label="{{ copy.temperature }}">{{ temperature_icon }}</dt>
         <dd class="{{ reading_class }}">{{ current.temperature_2m | round }}<span class="{{ unit_class }}">°C</span></dd>
       </div>
     {% endif %}
     <div class="flex flex--row flex--left gap--xsmall">
-      <dt class="shrink-0" aria-label="{% if state == 'dry' %}{{ rain_chance }}{% elsif lang == 'es' %}Lluvia{% else %}Rain{% endif %}">{{ rain_percent_icon }}</dt>
+      <dt class="shrink-0" aria-label="{% if state == 'dry' %}{{ rain_chance }}{% else %}{{ copy.rain }}{% endif %}">{{ rain_percent_icon }}</dt>
       <dd class="flex flex--col flex--left gap--none">
         <span class="{{ reading_class }}">{{ probability }}<span class="{{ unit_class }}">%</span></span>
         {% if state == 'rain' %}<span class="label label--small">{{ rain_chance }}</span>{% endif %}
@@ -274,13 +287,13 @@ Percentages describe precipitation. The amount test uses liquid rain and showers
     </div>
     {% if current.relative_humidity_2m != nil %}
       <div class="flex flex--row flex--left gap--xsmall">
-        <dt class="shrink-0" aria-label="{{ humidity_copy }}">{{ humidity_icon }}</dt>
+        <dt class="shrink-0" aria-label="{{ copy.humidity }}">{{ humidity_icon }}</dt>
         <dd class="{{ reading_class }}">{{ current.relative_humidity_2m }}<span class="{{ unit_class }}">%</span></dd>
       </div>
     {% endif %}
     {% if current.wind_speed_10m != nil %}
       <div class="flex flex--row flex--left gap--xsmall">
-        <dt class="shrink-0" aria-label="{{ wind_copy }}">{{ wind_icon }}</dt>
+        <dt class="shrink-0" aria-label="{{ copy.wind }}">{{ wind_icon }}</dt>
         <dd class="flex flex--row flex--left flex--bottom flex--wrap gap--xsmall">
           <span class="{{ reading_class }}">{{ current.wind_speed_10m | round }}</span>
           <span class="{{ unit_class }} shrink-0">km/h</span>
@@ -331,14 +344,14 @@ Percentages describe precipitation. The amount test uses liquid rain and showers
   <div class="layout {{ layout_class }}" lang="{{ lang }}" data-umbrella-state="{{ state }}">
     <div class="flex flex--col shrink-0 {{ copy_class }}">
       <div class="flex flex--col {{ story_gap }} {% if state == 'unknown' or format == 'half_vertical' %}flex--center{% else %}flex--left{% endif %}">
-        <h1 class="{{ question_class }} text--regular">{{ question }}</h1>
+        <h1 class="{{ question_class }} text--regular">{{ copy.question }}</h1>
         <p class="value {{ answer_class }}">{{ answer }}</p>
         {% if detail != blank %}
           <p class="description {{ phrase_class }}">{{ detail }}</p>
         {% endif %}
       </div>
       {% if state != 'unknown' %}
-        {% render 'umbrella_readings', format: format, lang: lang, current: current, state: state, probability: probability, rain_chance: rain_chance, humidity_copy: humidity_copy, wind_copy: wind_copy %}
+        {% render 'umbrella_readings', format: format, copy: copy, current: current, state: state, probability: probability, rain_chance: rain_chance %}
       {% endif %}
     </div>
 
