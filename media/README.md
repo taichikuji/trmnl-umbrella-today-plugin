@@ -2,22 +2,22 @@
 
 The illustration should tell you two things at a glance: whether to bring an umbrella and how warmly to dress. Clothing carries the temperature cue. The scene backs up the plugin's **YES / NO**, rather than making you read the forecast first.
 
-This guide records the proposed scene mapping and preserves the ImageGen prompts used for the 16 illustrations in this folder. The mapping below is a design reference, not the current behavior of the Liquid templates. Implementation is tracked in [issue #2](https://github.com/taichikuji/trmnl-umbrella-today-plugin/issues/2).
+This guide records the illustration selection and preserves the ImageGen prompts for the original 16 illustrations. The selection is tracked in [issue #2](https://github.com/taichikuji/trmnl-umbrella-today-plugin/issues/2).
 
-## Proposed scene mapping
+## Scene mapping
 
-Use the temperature and the chance of rain in the relevant forecast window. The umbrella recommendation takes precedence over the planned bands: a **NO** scene can show an umbrella left at home, but not one being used. For **YES**, prefer a scene with an umbrella in use.
+The current temperature selects the clothing. The existing **YES / NO** recommendation selects whether an umbrella is open.
 
-| Temperature | 0–<20% · No umbrella | 20–<40% · Bring it just in case | 40–<60% · Bring it | 60–100% · Bring it, rain likely |
-| --- | --- | --- | --- | --- |
-| Below 5 °C | Missing: winter coat and scarf, no umbrella | Missing: winter drizzle with an umbrella | Missing: winter rain with an umbrella | Missing: winter rain with an umbrella |
-| 5–<15 °C | `hazy-no-rain` | `sharing-umbrella` | `rain-walk` | `rain-walk` (fallback) |
-| 15–<25 °C | `sunny-day`, `sunny-going-shopping`, `lake-sunny` | Missing: light rain in mid-season clothes | `st-jordi-rain` | `st-jordi-rain` (fallback; stronger-rain scene missing) |
-| 25 °C and up | `summer-beach`, `summer-watermelon`; `summer-heat` for particularly hot days | `tiny-rain-flowers` | `sunny-rain` | `sunny-rain` (fallback); `house-heavy-rain` only for a forecast downpour |
+| Current temperature | NO | YES |
+| --- | --- | --- |
+| Below 5 °C | `cold-dry`, with `cold-dry-park` in clear or partly cloudy daylight. `snowy-square` takes precedence for explicit forecast snow. | `cold-rain` or `cold-rain-bus`. |
+| 5–<15 °C | Existing dry scenes. | `rain-walk`, `cool-rain-bridge`, or `sharing-umbrella`. `windy-rain` is available for wind. |
+| 15–<25 °C | Existing dry scenes. | `mild-drizzle-market` for ordinary rain, `mild-downpour-kiosk` for a downpour. |
+| 25 °C and up | `lake-sunny`, `summer-beach`, and `summer-watermelon` in clear or partly cloudy daylight, plus `summer-heat` from 27 °C. `summer-watermelon` covers other conditions. | `sunny-rain` in clear or partly cloudy daylight, or `tiny-rain-flowers`. |
 
-Rain probability is not rain intensity. Use forecast rainfall amounts, when available, to distinguish a drizzle from a downpour. The porch scene (`house-heavy-rain`) uses shelter instead of an umbrella, so prefer an umbrella scene if the recommendation needs to be explicit. Keep `thundery-rain` and `windy-rain` in the library, but don't pick them just because the rain probability is high. `sunny-after-rain` can serve as a dry alternative without claiming that it has just rained.
+The downpour illustration uses the existing visual cutoff of 2.5 mm of liquid rain in the selected forecast hour. Snow artwork requires a positive forecast amount explicitly marked as snow only in the validated window. The existing forecast rules handle wet mixed or untyped precipitation as **No data**.
 
-Randomize only among scenes that fit the same conditions. Wind, humidity and calendar seasons are not selection axes in this first pass. Add snow artwork only for a forecast that actually indicates snow. Settle the layout with one dry and one rainy scene before wiring the full mapping or generating the missing art.
+Compatible alternatives rotate by the existing local weekday, so a refresh with the same conditions keeps the same scene. A missing temperature uses general artwork compatible with the recommendation. A missing or invalid forecast keeps the existing **No data** screen.
 
 ## Original ImageGen prompts
 

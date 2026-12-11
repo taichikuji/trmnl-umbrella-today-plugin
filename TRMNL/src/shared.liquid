@@ -110,6 +110,7 @@
 {%- assign incomplete = false -%}
 {%- assign drizzle = false -%}
 {%- assign thunder = false -%}
+{%- assign forecast_snow = false -%}
 
 {%- comment -%}
 Both providers stamp accumulated precipitation at the end of the hour.
@@ -135,6 +136,7 @@ Only rain-only totals identify liquid amounts; mixed or untyped wet hours are un
       {%- if record.preciptype.size != 1 -%}{%- assign incomplete = true -%}{%- break -%}{%- endif -%}
       {%- assign types = record.preciptype | first -%}
       {%- if types == 'snow' -%}
+        {%- assign forecast_snow = true -%}
         {%- assign rain = 0 -%}
       {%- elsif types != 'rain' -%}
         {%- assign incomplete = true -%}{%- break -%}
@@ -238,12 +240,64 @@ Only rain-only totals identify liquid amounts; mixed or untyped wet hours are un
       {%- assign matches = matches | default: 'clear' -%}
     {%- endif -%}
   {%- endif -%}
-  {%- assign scene_name = matches | split: '|' | sample -%}
+  {%- assign weekday = local_now | date: '%w' -%}
+  {%- assign scene_names = matches | split: '|' -%}
+  {%- assign scene_index = weekday | modulo: scene_names.size -%}
+  {%- assign scene_name = scene_names[scene_index] -%}
   {%- assign scene = scenes[scene_name] -%}
-  {%- assign umbrella_art_url = scene.art | sample | prepend: 'https://raw.githubusercontent.com/taichikuji/trmnl-umbrella-today-plugin/main/media/' | append: '.webp' -%}
+  {%- assign art_options = scene.art -%}
+  {%- if scene_name == 'drizzle' -%}
+    {%- assign art_options = scenes.clear.art -%}
+  {%- elsif scene_name == 'storm' or scene_name == 'heavy' -%}
+    {%- assign art_options = scenes.rain.art -%}
+  {%- endif -%}
+
+  {%- assign art_temp = current.temp | plus: 0 -%}
+  {%- assign sunny = false -%}
+  {%- if current_code == 'clear-day' or current_code == 'partly-cloudy-day' -%}
+    {%- assign sunny = true -%}
+  {%- endif -%}
+  {%- if current.temp == art_temp -%}
+    {%- if art_temp < 5 -%}
+      {%- if state == 'rain' -%}
+        {%- assign art_options = 'cold-rain|cold-rain-bus' | split: '|' -%}
+      {%- elsif forecast_snow -%}
+        {%- assign art_options = 'snowy-square' | split: '|' -%}
+      {%- elsif sunny -%}
+        {%- assign art_options = 'cold-dry|cold-dry-park' | split: '|' -%}
+      {%- else -%}
+        {%- assign art_options = 'cold-dry' | split: '|' -%}
+      {%- endif -%}
+    {%- elsif state == 'rain' -%}
+      {%- if art_temp < 15 -%}
+        {%- if scene_name != 'wind' -%}
+          {%- assign art_options = 'rain-walk|cool-rain-bridge|sharing-umbrella' | split: '|' -%}
+        {%- endif -%}
+      {%- elsif art_temp < 25 -%}
+        {%- if event_rain >= 25 -%}
+          {%- assign art_options = 'mild-downpour-kiosk' | split: '|' -%}
+        {%- elsif event_rain > 0 -%}
+          {%- assign art_options = 'mild-drizzle-market' | split: '|' -%}
+        {%- endif -%}
+      {%- elsif sunny -%}
+        {%- assign art_options = 'sunny-rain' | split: '|' -%}
+      {%- else -%}
+        {%- assign art_options = 'tiny-rain-flowers' | split: '|' -%}
+      {%- endif -%}
+    {%- elsif art_temp >= 25 -%}
+      {%- if sunny and art_temp >= 27 -%}
+        {%- assign art_options = scenes.heat.art -%}
+      {%- elsif sunny -%}
+        {%- assign art_options = 'lake-sunny|summer-beach|summer-watermelon' | split: '|' -%}
+      {%- else -%}
+        {%- assign art_options = 'summer-watermelon' | split: '|' -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endif -%}
+  {%- assign art_index = weekday | modulo: art_options.size -%}
+  {%- assign umbrella_art_url = art_options[art_index] | prepend: 'https://raw.githubusercontent.com/taichikuji/trmnl-umbrella-today-plugin/main/media/' | append: '.webp' -%}
   {%- assign detail = scene[lang] -%}
   {%- if scene_name == 'clear' -%}
-    {%- assign weekday = local_now | date: '%w' -%}
     {%- if weekday == '5' -%}{%- assign detail = scenes.friday[lang] -%}{%- endif -%}
     {%- if weekday == '6' -%}{%- assign detail = scenes.saturday[lang] -%}{%- endif -%}
   {%- endif -%}
