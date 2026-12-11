@@ -94,8 +94,11 @@
 {%- endcapture -%}
 
 {%- assign now_utc = trmnl.system.timestamp_utc | default: 'now' | date: '%s' | plus: 0 -%}
-{%- assign weather_age = now_utc | minus: current.time -%}
-{%- assign utc_offset = utc_offset_seconds | default: 0 -%}
+{%- assign current = currentConditions -%}
+{%- assign current_epoch = current.datetimeEpoch | plus: 0 -%}
+{%- assign weather_age = now_utc | minus: current_epoch -%}
+{%- assign utc_offset = current.tzoffset | default: tzoffset | times: 3600 | round -%}
+{%- assign previous_offset = utc_offset -%}
 {%- assign local_now = now_utc | plus: utc_offset -%}
 {%- assign next_hour = local_now | divided_by: 3600 | floor | plus: 1 | times: 3600 | minus: utc_offset -%}
 {%- assign valid_hours = 0 -%}
@@ -103,38 +106,49 @@
 {%- assign event_score = 0 -%}
 {%- assign previous_probability = 0 -%}
 {%- assign previous_rain = 0 -%}
-{%- assign previous_code = 0 -%}
+{%- assign previous_code = '' -%}
+{%- assign incomplete = false -%}
 {%- assign drizzle = false -%}
 {%- assign thunder = false -%}
 
 {%- comment -%}
-Open-Meteo stamps each hourly total at the end of its hour.
-Count ten consecutive bins, starting with the one in progress.
-Percentages describe precipitation. The amount test uses liquid rain and showers.
+Both providers stamp accumulated precipitation at the end of the hour.
+Only rain-only totals identify liquid amounts; mixed or untyped wet hours are unknown.
 {%- endcomment -%}
-{%- if current.time and weather_age >= 0 and weather_age < 5400 -%}
-  {%- for hour in hourly.time -%}
-    {%- if hour < next_hour -%}{%- continue -%}{%- endif -%}
-    {%- if hour != next_hour -%}{%- break -%}{%- endif -%}
-    {%- assign i = forloop.index0 -%}
-    {%- assign probability = hourly.precipitation_probability[i] -%}
-    {%- assign rain = hourly.rain[i] -%}
-    {%- assign showers = hourly.showers[i] -%}
-    {%- if probability == nil or rain == nil or showers == nil -%}{%- break -%}{%- endif -%}
+{%- if current.datetimeEpoch == current_epoch and current_epoch > 0 and tzoffset != nil and weather_age >= 0 and weather_age < 5400 -%}
+  {%- for day in days -%}
+    {%- for record in day.hours -%}
+    {%- assign hour = record.datetimeEpoch -%}
+    {%- assign hour_offset = record.tzoffset | default: day.tzoffset | default: tzoffset | times: 3600 | round -%}
+    {%- assign hour_number = hour | plus: 0 -%}
+    {%- if hour == nil or hour != hour_number -%}{%- assign incomplete = true -%}{%- break -%}{%- endif -%}
+    {%- if hour < next_hour -%}{%- assign previous_offset = hour_offset -%}{%- continue -%}{%- endif -%}
+    {%- if hour != next_hour -%}{%- assign incomplete = true -%}{%- break -%}{%- endif -%}
+    {%- assign probability = record.precipprob -%}
+    {%- assign rain = record.precip -%}
     {%- assign number = probability | plus: 0 -%}
     {%- assign rain_number = rain | plus: 0 -%}
-    {%- assign showers_number = showers | plus: 0 -%}
-    {%- if probability != number or probability < 0 or probability > 100 or rain != rain_number or rain < 0 or showers != showers_number or showers < 0 -%}
-      {%- break -%}
+    {%- if probability == nil or rain == nil or probability != number or probability < 0 or probability > 100 or rain != rain_number or rain < 0 -%}
+      {%- assign incomplete = true -%}{%- break -%}
+    {%- endif -%}
+    {%- if rain > 0 -%}
+      {%- if record.preciptype.size != 1 -%}{%- assign incomplete = true -%}{%- break -%}{%- endif -%}
+      {%- assign types = record.preciptype | first -%}
+      {%- if types == 'snow' -%}
+        {%- assign rain = 0 -%}
+      {%- elsif types != 'rain' -%}
+        {%- assign incomplete = true -%}{%- break -%}
+      {%- endif -%}
     {%- endif -%}
     {%- assign valid_hours = valid_hours | plus: 1 -%}
     {%- assign next_hour = next_hour | plus: 3600 -%}
-    {%- assign liquid_tenths = rain | plus: showers | times: 10 | round -%}
-    {%- assign code = hourly.weather_code[i] | default: 0 -%}
+    {%- assign liquid_tenths = rain | times: 10 | round -%}
+    {%- assign code = record.icon | default: '' -%}
     {%- assign peak_probability = peak_probability | at_least: probability -%}
     {%- assign score = probability | times: liquid_tenths -%}
     {%- assign pair_tenths = previous_rain | plus: liquid_tenths -%}
-    {%- assign candidate_hour = hour -%}
+    {%- assign candidate_start = hour | minus: 3600 | plus: previous_offset -%}
+    {%- assign candidate_end = hour | plus: hour_offset -%}
     {%- assign candidate_probability = probability -%}
     {%- assign candidate_rain = liquid_tenths -%}
     {%- assign qualifies = false -%}
@@ -143,14 +157,15 @@ Percentages describe precipitation. The amount test uses liquid rain and showers
     {%- endif -%}
     {%- if probability >= 50 and liquid_tenths >= 10 -%}
       {%- assign qualifies = true -%}
-      {%- if code >= 95 -%}{%- assign thunder = true -%}{%- endif -%}
+      {%- if code contains 'thunder' -%}{%- assign thunder = true -%}{%- endif -%}
     {%- endif -%}
     {%- if probability >= 40 and previous_probability >= 40 and pair_tenths >= 10 and liquid_tenths > 0 and previous_rain > 0 -%}
       {%- assign qualifies = true -%}
-      {%- if code >= 95 or previous_code >= 95 -%}{%- assign thunder = true -%}{%- endif -%}
+      {%- if code contains 'thunder' or previous_code contains 'thunder' -%}{%- assign thunder = true -%}{%- endif -%}
       {%- assign previous_score = previous_probability | times: previous_rain -%}
       {%- if previous_score >= score -%}
-        {%- assign candidate_hour = hour | minus: 3600 -%}
+        {%- assign candidate_start = previous_start -%}
+        {%- assign candidate_end = previous_end -%}
         {%- assign candidate_probability = previous_probability -%}
         {%- assign candidate_rain = previous_rain -%}
         {%- assign score = previous_score -%}
@@ -158,34 +173,38 @@ Percentages describe precipitation. The amount test uses liquid rain and showers
     {%- endif -%}
     {%- if qualifies and score > event_score -%}
       {%- assign event_score = score -%}
-      {%- assign event_hour = candidate_hour -%}
+      {%- assign event_start = candidate_start -%}
+      {%- assign event_end = candidate_end -%}
       {%- assign event_probability = candidate_probability -%}
       {%- assign event_rain = candidate_rain -%}
     {%- endif -%}
     {%- assign previous_probability = probability -%}
     {%- assign previous_rain = liquid_tenths -%}
     {%- assign previous_code = code -%}
+    {%- assign previous_start = hour | minus: 3600 | plus: previous_offset -%}
+    {%- assign previous_end = hour | plus: hour_offset -%}
+    {%- assign previous_offset = hour_offset -%}
     {%- if valid_hours == 10 -%}{%- break -%}{%- endif -%}
+    {%- endfor -%}
+    {%- if incomplete or valid_hours == 10 -%}{%- break -%}{%- endif -%}
   {%- endfor -%}
 {%- endif -%}
 
 {%- assign state = 'unknown' -%}
 {%- assign answer = copy.no_data -%}
 {%- assign month = local_now | date: '%m' | plus: 0 -%}
-{%- assign current_code = current.weather_code | default: 100 -%}
-{%- assign current_temp = current.temperature_2m | default: 0 -%}
-{%- assign current_wind = current.wind_speed_10m | default: 0 -%}
+{%- assign current_code = current.icon | default: '' -%}
+{%- assign current_temp = current.temp | default: 0 -%}
+{%- assign current_wind = current.windspeed | default: 0 -%}
 {%- assign scenes = scenes_json | parse_json -%}
 {%- assign matches = '' -%}
-{%- if valid_hours == 10 -%}
+{%- if valid_hours == 10 and incomplete == false -%}
   {%- assign display_probability = peak_probability -%}
   {%- if event_score > 0 -%}
     {%- assign state = 'rain' -%}
     {%- assign answer = copy.yes -%}
     {%- assign display_probability = event_probability -%}
-    {%- assign local_end = event_hour | plus: utc_offset -%}
-    {%- assign local_start = local_end | minus: 3600 -%}
-    {%- capture rain_chance -%}{{ local_start | date: '%H:%M' }}–{{ local_end | date: '%H:%M' }}{%- endcapture -%}
+    {%- capture rain_chance -%}{{ event_start | date: '%H:%M' }}–{{ event_end | date: '%H:%M' }}{%- endcapture -%}
     {%- if thunder -%}
       {%- assign matches = matches | append: 'storm|' -%}
     {%- endif -%}
@@ -195,7 +214,7 @@ Percentages describe precipitation. The amount test uses liquid rain and showers
     {%- if event_rain >= 25 -%}
       {%- assign matches = matches | append: 'heavy|' -%}
     {%- endif -%}
-    {%- if current_code <= 1 -%}
+    {%- if current_code == 'clear-day' or current_code == 'clear-night' -%}
       {%- assign matches = matches | append: 'sunshowers|' -%}
     {%- endif -%}
     {%- assign matches = matches | default: 'rain' -%}
@@ -205,13 +224,13 @@ Percentages describe precipitation. The amount test uses liquid rain and showers
     {%- if drizzle -%}
       {%- assign matches = 'drizzle' -%}
     {%- else -%}
-      {%- if current_code >= 51 and current_code <= 67 -%}
-        {%- assign matches = matches | append: 'clearing|' -%}
-      {%- elsif current_code >= 80 and current_code <= 82 -%}
+      {%- if current_code == 'rain' or current_code == 'showers-day' or current_code == 'showers-night' or current_code contains 'thunder' -%}
         {%- assign matches = matches | append: 'clearing|' -%}
       {%- endif -%}
-      {%- if current_temp >= 27 and current_code <= 2 -%}
+      {%- if current_temp >= 27 -%}
+        {%- if current_code contains 'clear' or current_code contains 'partly-cloudy' -%}
         {%- assign matches = matches | append: 'heat|' -%}
+        {%- endif -%}
       {%- endif -%}
       {%- if month >= 9 and month <= 11 -%}
         {%- assign matches = matches | append: 'autumn|' -%}
@@ -230,9 +249,8 @@ Percentages describe precipitation. The amount test uses liquid rain and showers
   {%- endif -%}
 {%- endif -%}
 
-{%- assign fetched_utc = trmnl.plugin_settings.data_fetched_utc | plus: 0 -%}
-{%- if fetched_utc > 0 and utc_offset_seconds != nil -%}
-  {%- assign updated_time = fetched_utc | plus: utc_offset_seconds | date: '%H:%M' -%}
+{%- if current.datetimeEpoch == current_epoch and current_epoch > 0 and tzoffset != nil -%}
+  {%- assign updated_time = current.datetimeEpoch | plus: utc_offset | date: '%H:%M' -%}
 {%- endif -%}
 
 {% template umbrella_readings %}
@@ -272,30 +290,30 @@ Percentages describe precipitation. The amount test uses liquid rain and showers
 {%- endcapture -%}
 
   <dl class="grid grid--cols-2 gap--small w--full">
-    {% if current.temperature_2m != nil %}
+    {% if current.temp != nil %}
       <div class="flex flex--row flex--left gap--xsmall">
         <dt class="shrink-0" aria-label="{{ copy.temperature }}">{{ temperature_icon }}</dt>
-        <dd class="{{ reading_class }}">{{ current.temperature_2m | round }}<span class="{{ unit_class }}">°C</span></dd>
+        <dd class="{{ reading_class }}">{{ current.temp | round }}<span class="{{ unit_class }}">°C</span></dd>
       </div>
     {% endif %}
     <div class="flex flex--row flex--left gap--xsmall">
       <dt class="shrink-0" aria-label="{% if state == 'dry' %}{{ rain_chance }}{% else %}{{ copy.rain }}{% endif %}">{{ rain_percent_icon }}</dt>
       <dd class="flex flex--col flex--left gap--none">
-        <span class="{{ reading_class }}">{{ probability }}<span class="{{ unit_class }}">%</span></span>
+        <span class="{{ reading_class }}">{{ probability | round }}<span class="{{ unit_class }}">%</span></span>
         {% if state == 'rain' %}<span class="label label--small">{{ rain_chance }}</span>{% endif %}
       </dd>
     </div>
-    {% if current.relative_humidity_2m != nil %}
+    {% if current.humidity != nil %}
       <div class="flex flex--row flex--left gap--xsmall">
         <dt class="shrink-0" aria-label="{{ copy.humidity }}">{{ humidity_icon }}</dt>
-        <dd class="{{ reading_class }}">{{ current.relative_humidity_2m }}<span class="{{ unit_class }}">%</span></dd>
+        <dd class="{{ reading_class }}">{{ current.humidity | round }}<span class="{{ unit_class }}">%</span></dd>
       </div>
     {% endif %}
-    {% if current.wind_speed_10m != nil %}
+    {% if current.windspeed != nil %}
       <div class="flex flex--row flex--left gap--xsmall">
         <dt class="shrink-0" aria-label="{{ copy.wind }}">{{ wind_icon }}</dt>
         <dd class="flex flex--row flex--left flex--bottom flex--wrap gap--xsmall">
-          <span class="{{ reading_class }}">{{ current.wind_speed_10m | round }}</span>
+          <span class="{{ reading_class }}">{{ current.windspeed | round }}</span>
           <span class="{{ unit_class }} shrink-0">km/h</span>
         </dd>
       </div>
@@ -363,12 +381,7 @@ Percentages describe precipitation. The amount test uses liquid rain and showers
   </div>
 
   <div class="title_bar">
-    {% if format == 'half_vertical' or format == 'quadrant' %}
-      <span class="title md:portrait:hidden lg:portrait:block">Should I bring an umbrella today?</span>
-      <span class="title hidden md:portrait:block lg:portrait:hidden">Umbrella Today</span>
-    {% else %}
-      <span class="title">Should I bring an umbrella today?</span>
-    {% endif %}
+    <a class="label label--small text--regular" href="https://www.visualcrossing.com/">Visual Crossing Weather</a>
     {% if updated_time != blank %}<span class="instance">{{ updated_time }}</span>{% endif %}
   </div>
 {% endtemplate %}

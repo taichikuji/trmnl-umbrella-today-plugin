@@ -12,7 +12,7 @@ Sample forecast. [All layout previews](TRMNL/README.md#previews).
 
 - **Location** defaults to Barcelona. Search for a city or enter coordinates.
 - **Language** defaults to Spanish. English is also available.
-- Weather comes from [Open-Meteo](https://open-meteo.com/) and refreshes every 30 minutes. No API key is required.
+- Weather comes from [Visual Crossing Weather](https://www.visualcrossing.com/) and refreshes every 30 minutes. No API key is required.
 
 ## Develop locally
 

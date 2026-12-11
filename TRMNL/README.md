@@ -26,6 +26,16 @@ The illustrations load from [this repository](../media/). The plugin uses native
 
 The recommendation uses ten hourly forecast intervals, starting with the hour in progress. It recommends an umbrella when one hour has at least a 50% chance of precipitation and 1 mm of rain, or when two consecutive rainy hours each reach 40% and together reach 1 mm. Rain and showers count toward the amount. Missing or stale forecast data shows **No data**.
 
-Hourly precipitation probabilities come from [Open-Meteo](https://open-meteo.com/en/docs). They include precipitation such as snow. The recommendation uses liquid rain and showers.
+Hourly precipitation probabilities come from [Visual Crossing Weather](https://www.visualcrossing.com/). They include precipitation such as snow. A positive total counts as liquid rain only when its sole precipitation type is `rain`. Snow-only totals contribute zero liquid rain; wet mixed, untyped or unsupported precipitation shows **No data**, because the liquid amount is unknown.
+
+One native polling URL retrieves current conditions and today's and tomorrow's hours for the saved coordinates. TRMNL may retry a poll after a timeout; this configuration adds no retries. Both providers timestamp accumulated precipitation at the end of the hour; the first interval ends at the next local hour. Epochs must remain consecutive across midnight and daylight saving changes. Current observations must be less than 90 minutes old. The footer shows their original local time, not the last polling attempt. A failed native poll can empty the weather payload, which shows **No data**; there is no separate cache or automatic fallback.
+
+The public refresh floor is 30 minutes. The sampled two-day forecasts returned 48 hourly rows but `queryCost: 1` per location (48 records/day at 30-minute polling); fewer fields reduce payload size, not necessarily record cost. Anonymous shared-IP limits can still apply.
 
 On rainy screens the percentage applies to the time shown. On dry screens it is the highest hourly probability in the forecast window. When several scenes fit the forecast, the plugin picks a matching scene and illustration at random. Each scene has one phrase per language.
+
+## Updating an existing copy
+
+A normal recipe installation receives the author's markup and settings at its next refresh, while keeping its own location and language. This migration keeps the `lat_lon` and `language` field names. Updating this Git repository alone does not deploy the recipe.
+
+A fork or ZIP-imported private plugin does not follow Git or recipe updates automatically. Copy `shared.liquid` and the polling URL, verb, headers, refresh interval/floor and attribution from `settings.yml`, keeping your existing custom-field values and any layout customizations. Remove any experimental transform script: this version consumes native polling data directly. [TRMNL explains installs and forks here](https://help.trmnl.com/en/articles/17434704-installing-community-recipes).
