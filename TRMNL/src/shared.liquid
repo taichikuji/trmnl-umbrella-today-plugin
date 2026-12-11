@@ -380,8 +380,14 @@ Only rain-only totals identify liquid amounts; mixed or untyped wet hours are un
     {% endif %}
   </div>
 
-  <div class="title_bar">
-    <a class="label label--small text--regular" href="https://www.visualcrossing.com/">Visual Crossing Weather</a>
-    {% if updated_time != blank %}<span class="instance">{{ updated_time }}</span>{% endif %}
+  <div class="title_bar flex flex--row flex--between">
+    {% if format == 'half_vertical' or format == 'quadrant' %}
+      <span class="title">Umbrella Today</span>
+    {% else %}
+      <span class="title">Should I bring an umbrella today?</span>
+    {% endif %}
+    <a class="label label--small text--regular shrink-0" href="https://www.visualcrossing.com/">
+      {% if updated_time != blank %}{{ updated_time }} · {% endif %}Visual Crossing Weather
+    </a>
   </div>
 {% endtemplate %}
