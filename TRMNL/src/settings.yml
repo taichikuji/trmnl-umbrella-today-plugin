@@ -7,7 +7,9 @@ refresh_interval: 30
 polling_verb: GET
 polling_url: >-
   https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/{{ lat_lon | default: '41.3874,2.1686' | strip }}/today/tomorrow?unitGroup=metric&include=current,hours&elements=datetimeEpoch,tzoffset,temp,humidity,windspeed,precipprob,precip,preciptype,icon&iconSet=icons2
-polling_headers: 'User-Agent: TRMNL-Umbrella-Today/1.0 (+https://github.com/taichikuji/trmnl-umbrella-today-plugin)'
+polling_headers: |-
+  Accept-Encoding: gzip
+  User-Agent: TRMNL-Umbrella-Today/1.0 (+https://github.com/taichikuji/trmnl-umbrella-today-plugin)
 refresh_interval_floor: 30
 no_screen_padding: 'yes'
 dark_mode: 'no'
