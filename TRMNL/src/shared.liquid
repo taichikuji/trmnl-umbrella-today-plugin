@@ -34,53 +34,57 @@
 {
   "rain": {
     "art": ["rain-walk", "sharing-umbrella", "st-jordi-rain"],
-    "es": "Hoy toca esquivar charcos",
-    "en": "Watch out for puddles"
+    "es": ["Hoy toca esquivar charcos","Al mal tiempo, buena cara","El campo lo agradece"],
+    "en": ["Good weather for ducks","Keep dry out there","Watch out for puddles"]
   },
   "storm": {
     "art": ["thundery-rain"],
-    "es": "Si truena, mejor a cubierto",
-    "en": "If it thunders, head inside"
+    "es": ["Si truena, mejor a cubierto","Hoy apetece estar dentro","Menudo día de perros"],
+    "en": ["If it thunders, head inside","Batten down the hatches","A good day to be indoors"]
   },
   "wind": {
     "art": ["windy-rain"],
-    "es": "Sujeta bien el paraguas",
-    "en": "Hold on to that umbrella"
+    "es": ["Sujeta bien el paraguas","Día de viento y agua","Hoy el paraguas sale volando"],
+    "en": ["Hold on to that umbrella","Hold on to your hat","Wet and windy out there"]
   },
   "heavy": {
     "art": ["house-heavy-rain", "rain-walk"],
-    "es": "Hoy es día de sofá",
-    "en": "Good day to stay in"
+    "es": ["Hoy es día de sofá","Día de manta y peli","Buen día para algo calentito"],
+    "en": ["Good day to stay in","Time to put the kettle on","Rain is nicer from indoors"]
   },
   "sunshowers": {
     "art": ["sunny-rain", "st-jordi-rain"],
-    "es": "Hasta el sol pide paraguas",
-    "en": "A little sun between showers"
+    "es": ["Hasta el sol pide paraguas","Sol y agua a ratos","Hoy, gafas y paraguas"],
+    "en": ["A little sun between showers","A bit of everything today","Sunglasses and a brolly"]
   },
   "drizzle": {
     "art": ["tiny-rain-flowers"],
-    "es": "Con un chubasquero basta",
-    "en": "A rain jacket should do"
+    "es": ["Con un chubasquero basta","Puede chispear","Día de chubasquero"],
+    "en": ["A rain jacket should do","A bit of drizzle about","Light jacket weather"]
   },
   "clearing": {
     "art": ["sunny-after-rain"],
-    "es": "Parece que escampa",
-    "en": "Looks like it’s clearing up"
+    "es": ["Parece que escampa","Lo peor parece haber pasado","Hoy quedan los charcos"],
+    "en": ["Looks like it’s clearing up","The worst looks to be over","Just the puddles left"]
   },
   "heat": {
     "art": ["summer-heat", "lake-sunny", "summer-beach", "summer-watermelon"],
-    "es": "Busca un rato de sombra",
-    "en": "Find yourself a shady spot"
+    "es": ["Busca un rato de sombra","Hoy, por la sombra","A la sombra se está mejor"],
+    "en": ["Find yourself a shady spot","Stick to the shade","Stay cool out there"]
   },
   "autumn": {
     "art": ["hazy-no-rain"],
-    "es": "Buen día para dar un paseo",
-    "en": "Good day for a walk"
+    "es": ["Buen día para dar un paseo","Hoy apetece dar una vuelta","Un paseo y aire fresco"],
+    "en": ["Good day for a walk","Fancy a stroll?","Get a bit of fresh air"]
   },
   "clear": {
     "art": ["sunny-day", "sunny-going-shopping"],
-    "es": "¡Que vaya bien el día!",
-    "en": "Have a good one!"
+    "es": ["¡Que vaya bien el día!","Hoy, con las manos libres","El paraguas se queda en casa"],
+    "en": ["Have a good one!","One less thing to carry","Leave the brolly behind"]
+  },
+  "cold": {
+    "es": ["Hace rasca","Bufanda puesta y a la calle","Hoy toca abrigarse"],
+    "en": ["There's a nip in the air","Wrap up warm","Coat on, out you go"]
   },
   "friday": {
     "es": "¡Va, que ya es viernes!",
@@ -296,7 +300,14 @@ Only rain-only totals identify liquid amounts; mixed or untyped wet hours are un
   {%- endif -%}
   {%- assign art_index = weekday | modulo: art_options.size -%}
   {%- assign umbrella_art_url = art_options[art_index] | prepend: 'https://raw.githubusercontent.com/taichikuji/trmnl-umbrella-today-plugin/main/media/' | append: '.webp' -%}
-  {%- assign detail = scene[lang] -%}
+  {%- assign phrases = scene[lang] -%}
+  {%- if state == 'dry' and current.temp == art_temp and art_temp < 5 -%}
+    {%- if scene_name == 'clear' or scene_name == 'autumn' -%}
+      {%- assign phrases = scenes.cold[lang] -%}
+    {%- endif -%}
+  {%- endif -%}
+  {%- assign phrase_index = local_now | divided_by: 86400 | floor | modulo: phrases.size -%}
+  {%- assign detail = phrases[phrase_index] -%}
   {%- if scene_name == 'clear' -%}
     {%- if weekday == '5' -%}{%- assign detail = scenes.friday[lang] -%}{%- endif -%}
     {%- if weekday == '6' -%}{%- assign detail = scenes.saturday[lang] -%}{%- endif -%}
