@@ -1,6 +1,6 @@
 ---
 name: Should I bring an umbrella today?
-description: An illustrated umbrella forecast.
+description: Know when to grab your umbrella.
 strategy: polling
 framework_version: '3.4.7'
 refresh_interval: 30
@@ -31,11 +31,9 @@ custom_fields:
     field_type: author_bio
     name: About This Plugin
     description: >-
-      A little illustrated forecast with a big, clear yes or no.
-      The artwork changes with the weather, and a quick glance tells you when rain
-      is most likely, how warm it is, and what to expect from wind and humidity.
-      Weather data by <a href="https://www.visualcrossing.com/">Visual Crossing Weather</a>.
-      <a href="https://github.com/taichikuji/trmnl-umbrella-today-plugin/issues">Questions or ideas?</a>
+      Know whether to take an umbrella before you head out. Your TRMNL gives you a clear yes or no based on the forecast for your chosen location. When rain is expected, it shows the likely time window. You can also check the temperature, wind and humidity without opening a weather app. <br/><br/>
+      The illustrations change with the weather: on a rainy day you might see someone crossing a bridge with an umbrella, while a dry day can bring out the bicycle. Pick English or Spanish in the settings. There's no account to create with the weather provider and no API key to enter. <br/><br/>
+      Weather data by <a href="https://www.visualcrossing.com/">Visual Crossing Weather</a>. Created by Ivan Perez. See the <a href="https://github.com/taichikuji/trmnl-umbrella-today-plugin/tree/main/TRMNL#setup">setup guide</a> or <a href="https://github.com/taichikuji/trmnl-umbrella-today-plugin/issues">share feedback on GitHub</a>.
     category: environment,art
     learn_more_url: https://github.com/taichikuji/trmnl-umbrella-today-plugin/tree/main/TRMNL#setup
     github_url: https://github.com/taichikuji/trmnl-umbrella-today-plugin

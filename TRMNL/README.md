@@ -6,7 +6,7 @@ Layouts support TRMNL OG and TRMNL X in landscape and X in portrait. X uses larg
 
 ## Previews
 
-Synthetic forecast on TRMNL OG. Each layout puts the answer and its phrase first, with current temperature and precipitation probability below.
+The rainy Full previews use a forecast for Oban, Scotland. The other previews use sample forecasts. Each layout puts the answer and its phrase first.
 
 | Bring an umbrella | Leave it at home |
 | --- | --- |
@@ -15,6 +15,10 @@ Synthetic forecast on TRMNL OG. Each layout puts the answer and its phrase first
 | Half horizontal | Half vertical | Quadrant |
 | --- | --- | --- |
 | ![Rainy forecast in half horizontal view](media/preview_half_horizontal.webp) | ![Rainy forecast in half vertical view](media/preview_half_vertical.webp) | ![Rainy forecast in quadrant](media/preview_quadrant.webp) |
+
+| TRMNL X Landscape |
+| --- |
+| ![Rainy forecast on TRMNL X](media/preview_trmnl_x.webp) |
 
 ## Setup
 
