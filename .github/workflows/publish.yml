@@ -1,0 +1,43 @@
+name: Publish to TRMNL
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "TRMNL/src/**"
+      - "TRMNL/media/**"
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Push plugin to TRMNL
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      # TRMNL_PLUGIN_SETTING_ID: integer from the plugin edit URL on trmnl.com: /plugin_settings/<ID>/edit
+      # See also: TRMNL/.trmnlp.yml
+
+      - name: Push plugin via trmnlp
+        working-directory: TRMNL
+        env:
+          TRMNL_API_KEY: ${{ secrets.TRMNL_API_KEY }}
+          TRMNL_PLUGIN_SETTING_ID: ${{ secrets.TRMNL_PLUGIN_SETTING_ID }}
+        run: |
+          : "${TRMNL_API_KEY:?Set the TRMNL_API_KEY Actions secret}"
+          : "${TRMNL_PLUGIN_SETTING_ID:?Set the TRMNL_PLUGIN_SETTING_ID Actions secret}"
+          if [ "$TRMNL_PLUGIN_SETTING_ID" != "561787" ]; then
+            echo "::error::TRMNL_PLUGIN_SETTING_ID must point to the original Umbrella Today plugin (561787)."
+            exit 1
+          fi
+
+          docker run --rm \
+            --volume "$(pwd):/plugin" \
+            --env TRMNL_API_KEY \
+            trmnl/trmnlp:latest push --force --id "$TRMNL_PLUGIN_SETTING_ID"
