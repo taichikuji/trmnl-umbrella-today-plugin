@@ -327,16 +327,20 @@ Only rain-only totals identify liquid amounts; mixed or untyped wet hours are un
 {%- endif -%}
 
 {% template umbrella_readings %}
-{%- assign reading_class = 'title title--large value--tnums' -%}
-{%- assign unit_class = 'value value--xxsmall' -%}
-{%- assign icon_size = 'w--8 h--8' -%}
+{%- assign reading_class = 'title title--large lg:title--xxlarge value--tnums' -%}
+{%- assign unit_class = 'value value--xxsmall lg:value--xsmall' -%}
+{%- assign icon_size = 'w--8 h--8 lg:w--10 lg:h--10' -%}
 {%- if format == 'quadrant' -%}
-  {%- assign reading_class = 'value value--xsmall value--tnums' -%}
-  {%- assign unit_class = 'label label--small' -%}
-  {%- assign icon_size = 'w--4 h--4 lg:w--5 lg:h--5' -%}
-{%- elsif format != 'full' -%}
   {%- assign reading_class = 'value value--xsmall lg:value--small value--tnums' -%}
-  {%- assign icon_size = 'w--5 h--5 lg:w--6 lg:h--6' -%}
+  {%- assign unit_class = 'label label--small lg:label--large' -%}
+  {%- assign icon_size = 'w--4 h--4 lg:w--6 lg:h--6' -%}
+{%- elsif format != 'full' -%}
+  {%- assign reading_class = 'value value--xsmall lg:value--base value--tnums' -%}
+  {%- assign icon_size = 'w--5 h--5 lg:w--8 lg:h--8' -%}
+  {%- if format == 'half_horizontal' -%}
+    {%- assign reading_class = 'value value--xsmall lg:value--small value--tnums' -%}
+    {%- assign icon_size = 'w--5 h--5 lg:w--7 lg:h--7' -%}
+  {%- endif -%}
 {%- endif -%}
 {%- capture temperature_icon -%}
   <svg class="{{ icon_size }}" viewBox="0 0 1024 1024" fill="currentColor" aria-hidden="true">
@@ -362,7 +366,7 @@ Only rain-only totals identify liquid amounts; mixed or untyped wet hours are un
   </svg>
 {%- endcapture -%}
 
-  <dl class="grid grid--cols-2 gap--small w--full">
+  <dl class="grid grid--cols-2 gap--small lg:gap--medium w--full">
     {% if current.temp != nil %}
       <div class="flex flex--row flex--left gap--xsmall">
         <dt class="shrink-0" aria-label="{{ copy.temperature }}">{{ temperature_icon }}</dt>
@@ -374,7 +378,7 @@ Only rain-only totals identify liquid amounts; mixed or untyped wet hours are un
       <dt class="shrink-0" aria-label="{% if state == 'dry' %}{{ rain_chance }}{% else %}{{ copy.rain }}{% endif %}">{{ rain_percent_icon }}</dt>
       <dd class="flex flex--col flex--left gap--none">
         <span class="{{ reading_class }}">{{ probability | round }}<span class="{{ unit_class }}">%</span></span>
-        {% if state == 'rain' %}<span class="label label--small">{{ rain_chance }}</span>{% endif %}
+        {% if state == 'rain' %}<span class="label label--small lg:label--base">{{ rain_chance }}</span>{% endif %}
       </dd>
     </div>
     {% endunless %}
@@ -397,42 +401,44 @@ Only rain-only totals identify liquid amounts; mixed or untyped wet hours are un
 {% endtemplate %}
 
 {% template umbrella_view %}
-  {% assign story_gap = 'gap--small' %}
+  {% assign story_gap = 'gap--small lg:gap--medium' %}
   {% case format %}
     {% when 'full' %}
-      {% assign layout_class = 'layout--row layout--left pl--5 pr--0 gap--xsmall portrait:layout--col portrait:px--5 portrait:py--4' %}
-      {% assign copy_class = 'flex--left w--72 lg:w--80 portrait:w--full gap--medium' %}
-      {% assign question_class = 'text--xlarge' %}
-      {% assign phrase_class = 'description--xlarge' %}
-      {% assign answer_class = 'value--xxxlarge' %}
-      {% if state == 'dry' %}{% assign answer_class = 'value--xxlarge' %}{% endif %}
+      {% assign layout_class = 'layout--row layout--left pl--5 lg:pl--8 pr--0 gap--xsmall lg:gap--medium portrait:layout--col portrait:px--5 portrait:py--4 lg:portrait:px--8 lg:portrait:py--6' %}
+      {% assign copy_class = 'flex--left w--72 lg:w--[44cqw] portrait:w--full lg:portrait:w--full gap--medium lg:gap--large' %}
+      {% assign question_class = 'text--xlarge lg:text--xxlarge' %}
+      {% assign phrase_class = 'description--xlarge lg:title--large lg:text--regular' %}
+      {% assign answer_class = 'value--xxxlarge lg:value--mega' %}
+      {% if state == 'dry' %}{% assign answer_class = 'value--xxlarge lg:value--xxxlarge' %}{% endif %}
     {% when 'half_horizontal' %}
-      {% assign layout_class = 'layout--row layout--left px--5 py--2 gap--small portrait:layout--col' %}
-      {% assign copy_class = 'flex--left w--72 portrait:w--full gap--xsmall lg:gap--small' %}
-      {% assign question_class = 'text--large' %}
-      {% assign phrase_class = 'description--large' %}
+      {% assign layout_class = 'layout--row layout--left px--5 lg:px--8 py--2 lg:py--3 gap--small lg:gap--medium portrait:layout--col' %}
+      {% assign copy_class = 'flex--left w--72 lg:w--[44cqw] portrait:w--full lg:portrait:w--full gap--xsmall lg:gap--medium' %}
+      {% assign question_class = 'text--large lg:text--xlarge' %}
+      {% assign phrase_class = 'description--large lg:description--xxlarge' %}
       {% assign answer_class = 'value--large lg:value--xlarge' %}
       {% assign story_gap = 'gap--none lg:gap--small' %}
     {% when 'half_vertical' %}
-      {% assign layout_class = 'layout--col layout--top px--4 py--3 gap--small' %}
-      {% assign copy_class = 'flex--center w--full w--max-72 text--center gap--small' %}
-      {% assign question_class = 'text--xlarge portrait:text--large' %}
-      {% assign phrase_class = 'description--xlarge' %}
+      {% assign layout_class = 'layout--col layout--top px--4 lg:px--6 py--3 lg:py--6 gap--small lg:gap--medium' %}
+      {% assign copy_class = 'flex--center w--full w--max-72 lg:w--max-96 text--center gap--small lg:gap--medium' %}
+      {% assign question_class = 'text--xlarge portrait:text--large lg:text--xxlarge lg:portrait:text--xxlarge' %}
+      {% assign phrase_class = 'description--xlarge lg:title--large lg:text--regular' %}
       {% assign answer_class = 'value--large lg:value--xxlarge' %}
     {% when 'quadrant' %}
-      {% assign layout_class = 'layout--row layout--left pl--3 pr--0 py--2 gap--xsmall portrait:layout--col portrait:px--3' %}
-      {% assign copy_class = 'flex--left w--[48cqw] portrait:w--full gap--xsmall' %}
-      {% assign question_class = 'text--base lg:text--large' %}
-      {% assign phrase_class = 'description--base lg:description--large' %}
+      {% assign layout_class = 'layout--row layout--left pl--3 lg:pl--5 pr--0 py--2 lg:py--3 gap--xsmall lg:gap--small portrait:layout--col portrait:px--3 lg:portrait:px--5' %}
+      {% assign copy_class = 'flex--left w--[48cqw] lg:w--[54cqw] portrait:w--full lg:portrait:w--full gap--xsmall lg:gap--small' %}
+      {% assign question_class = 'text--base lg:text--xlarge' %}
+      {% assign phrase_class = 'description--base lg:description--xlarge' %}
       {% assign answer_class = 'value--base lg:value--large' %}
       {% assign story_gap = 'gap--none lg:gap--small' %}
   {% endcase %}
   {% if state == 'unknown' or state == 'uncertain' %}
     {% assign layout_class = 'layout--center px--3' %}
     {% assign copy_class = 'flex--center text--center w--full' %}
-    {% if state == 'uncertain' %}{% assign copy_class = 'flex--center text--center w--full w--max-72 gap--xsmall' %}{% endif %}
-    {% assign answer_class = 'value--large' %}
-    {% if format == 'quadrant' %}{% assign answer_class = 'value--base' %}{% endif %}
+    {% if state == 'uncertain' %}{% assign copy_class = 'flex--center text--center w--full w--max-72 lg:w--max-96 gap--xsmall' %}{% endif %}
+    {% assign answer_class = 'value--large lg:value--large' %}
+    {% if format == 'full' %}{% assign answer_class = 'value--large lg:value--xlarge' %}{% endif %}
+    {% if format == 'quadrant' %}{% assign answer_class = 'value--base lg:value--large' %}{% endif %}
+    {% if format == 'half_horizontal' and state == 'uncertain' %}{% assign answer_class = 'value--base lg:value--large' %}{% endif %}
   {% endif %}
 
   <div class="layout {{ layout_class }}" lang="{{ lang }}" data-umbrella-state="{{ state }}">
@@ -462,7 +468,7 @@ Only rain-only totals identify liquid amounts; mixed or untyped wet hours are un
     {% else %}
       <span class="title">Should I bring an umbrella today?</span>
     {% endif %}
-    <span class="label label--small text--regular shrink-0">
+    <span class="label label--small lg:label--base text--regular shrink-0">
       {% if updated_time != blank %}{{ updated_time }} · {% endif %}<a href="https://www.visualcrossing.com/">Visual Crossing Weather</a>
     </span>
   </div>

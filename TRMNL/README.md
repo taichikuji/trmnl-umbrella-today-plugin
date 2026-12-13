@@ -2,6 +2,8 @@
 
 An illustrated umbrella recommendation with four layouts. Choose Spanish or English and set your location in TRMNL.
 
+Layouts support TRMNL OG and TRMNL X in landscape and X in portrait. X uses larger questions, answers and weather readings for its intended viewing distance, following the [TRMNL X framework guide](https://trmnl.com/framework/docs/3.4/trmnl_x_guide/).
+
 ## Previews
 
 Synthetic forecast on TRMNL OG. Each layout puts the answer and its phrase first, with current temperature and precipitation probability below.
@@ -28,11 +30,21 @@ The recommendation uses ten hourly forecast intervals, starting with the hour in
 
 Hourly precipitation probabilities come from [Visual Crossing Weather](https://www.visualcrossing.com/). They include precipitation such as snow. A positive total counts as liquid rain only when its sole precipitation type is `rain`. Snow-only totals contribute zero liquid rain. Wet mixed, untyped or unsupported precipitation does not count towards a rain threshold. A separate qualifying rain interval can still produce **YES** with its local time range. Otherwise the screen shows **Uncertain forecast** and keeps the available temperature, humidity and wind readings without inventing a rain amount.
 
-One native polling URL retrieves current conditions and today's and tomorrow's hours for the saved coordinates. TRMNL may retry a poll after a timeout; this configuration adds no retries. Both providers timestamp accumulated precipitation at the end of the hour; the first interval ends at the next local hour. Epochs must remain consecutive across midnight and daylight saving changes. Current observations must be less than 90 minutes old. The footer shows their original local time, not the last polling attempt. A failed native poll can empty the weather payload, which shows **No data**; there is no separate cache or automatic fallback.
+One native polling URL retrieves current conditions and today's and tomorrow's hours for the saved coordinates. TRMNL may retry a poll after a timeout; this configuration adds no retries. Visual Crossing timestamps accumulated precipitation at the end of the hour; the first interval ends at the next local hour. Epochs must remain consecutive across midnight and daylight saving changes. Current observations must be less than 90 minutes old. The footer shows their original local time, not the last polling attempt. A failed native poll can empty the weather payload, which shows **No data**; there is no separate cache or automatic fallback.
 
 The public refresh floor is 30 minutes. The sampled two-day forecasts returned 48 hourly rows but `queryCost: 1` per location (48 records/day at 30-minute polling); fewer fields reduce payload size, not necessarily record cost. Anonymous shared-IP limits can still apply.
 
 On rainy screens the percentage applies to the time shown. On dry screens it is the highest hourly probability in the forecast window. Matching scenes and illustrations rotate by the local weekday; the short bilingual phrases rotate by the local day. The existing Friday and Saturday greetings still apply.
+
+## Verify locally
+
+The regression check renders the actual templates using the official `trmnl-liquid` library included with `trmnlp`. From the repository root, run:
+
+```sh
+ruby test/forecast_test.rb
+```
+
+If the library is not installed, `gem install trmnl-liquid -v 0.4.0` provides a Ruby 3.2+ compatible version. The check runs offline and covers the recommendation thresholds, mixed precipitation, missing and stale data, local hour boundaries, both languages, all four layouts and artwork references. Physical-device operation has also been confirmed by the author through a week of use on a TRMNL OG.
 
 ## Updating an existing copy
 

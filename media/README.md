@@ -15,7 +15,7 @@ The current temperature selects the clothing. The existing **YES / NO** recommen
 | 15–<25 °C | Existing dry scenes. | `mild-drizzle-market` for ordinary rain, `mild-downpour-kiosk` for a downpour. |
 | 25 °C and up | `lake-sunny`, `summer-beach`, and `summer-watermelon` in clear or partly cloudy daylight, plus `summer-heat` from 27 °C. `summer-watermelon` covers other conditions. | `sunny-rain` in clear or partly cloudy daylight, or `tiny-rain-flowers`. |
 
-The downpour illustration uses the existing visual cutoff of 2.5 mm of liquid rain in the selected forecast hour. Snow artwork requires a positive forecast amount explicitly marked as snow only in the validated window. The existing forecast rules handle wet mixed or untyped precipitation as **No data**.
+The downpour illustration uses the existing visual cutoff of 2.5 mm of liquid rain in the selected forecast hour. Snow artwork requires a positive forecast amount explicitly marked as snow only in the validated window. Wet mixed or untyped precipitation shows **Uncertain forecast** unless a separate rain-only interval qualifies for **YES**. Missing, stale or incomplete data shows **No data**.
 
 Compatible alternatives rotate by the existing local weekday, so a refresh with the same conditions keeps the same scene. A missing temperature uses general artwork compatible with the recommendation. A missing or invalid forecast keeps the existing **No data** screen.
 
