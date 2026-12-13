@@ -33,7 +33,7 @@ custom_fields:
     description: >-
       Know whether to take an umbrella before you head out. Your TRMNL gives you a clear yes or no based on the forecast for your chosen location. When rain is expected, it shows the likely time window. You can also check the temperature, wind and humidity without opening a weather app. <br/><br/>
       The illustrations change with the weather: on a rainy day you might see someone crossing a bridge with an umbrella, while a dry day can bring out the bicycle. Pick English or Spanish in the settings. There's no account to create with the weather provider and no API key to enter. <br/><br/>
-      Weather data by <a href="https://www.visualcrossing.com/">Visual Crossing Weather</a>. Created by Ivan Perez. See the <a href="https://github.com/taichikuji/trmnl-umbrella-today-plugin/tree/main/TRMNL#setup">setup guide</a> or <a href="https://github.com/taichikuji/trmnl-umbrella-today-plugin/issues">share feedback on GitHub</a>.
+      Weather data by <a href="https://www.visualcrossing.com/">Visual Crossing Weather</a>. Created by Ivan Perez.
     category: environment,art
     learn_more_url: https://github.com/taichikuji/trmnl-umbrella-today-plugin/tree/main/TRMNL#setup
     github_url: https://github.com/taichikuji/trmnl-umbrella-today-plugin
