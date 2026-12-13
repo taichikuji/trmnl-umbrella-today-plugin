@@ -8,6 +8,7 @@
     "question": "¿Me llevo el paraguas?",
     "yes": "SÍ",
     "no_data": "Sin datos",
+    "uncertain": "Previsión incierta",
     "peak_precip": "Precip. máx.",
     "wind": "Viento",
     "humidity": "Humedad",
@@ -18,6 +19,7 @@
     "question": "Should I bring an umbrella?",
     "yes": "YES",
     "no_data": "No data",
+    "uncertain": "Uncertain forecast",
     "peak_precip": "Peak precip.",
     "wind": "Wind",
     "humidity": "Humidity",
@@ -115,6 +117,7 @@
 {%- assign drizzle = false -%}
 {%- assign thunder = false -%}
 {%- assign forecast_snow = false -%}
+{%- assign uncertain_rain = false -%}
 
 {%- comment -%}
 Both providers stamp accumulated precipitation at the end of the hour.
@@ -137,13 +140,13 @@ Only rain-only totals identify liquid amounts; mixed or untyped wet hours are un
       {%- assign incomplete = true -%}{%- break -%}
     {%- endif -%}
     {%- if rain > 0 -%}
-      {%- if record.preciptype.size != 1 -%}{%- assign incomplete = true -%}{%- break -%}{%- endif -%}
-      {%- assign types = record.preciptype | first -%}
-      {%- if types == 'snow' -%}
+      {%- assign kind = record.preciptype | first -%}
+      {%- if record.preciptype.size == 1 and kind == 'snow' -%}
         {%- assign forecast_snow = true -%}
         {%- assign rain = 0 -%}
-      {%- elsif types != 'rain' -%}
-        {%- assign incomplete = true -%}{%- break -%}
+      {%- elsif record.preciptype.size != 1 or kind != 'rain' -%}
+        {%- assign uncertain_rain = true -%}
+        {%- assign rain = 0 -%}
       {%- endif -%}
     {%- endif -%}
     {%- assign valid_hours = valid_hours | plus: 1 -%}
@@ -224,6 +227,9 @@ Only rain-only totals identify liquid amounts; mixed or untyped wet hours are un
       {%- assign matches = matches | append: 'sunshowers|' -%}
     {%- endif -%}
     {%- assign matches = matches | default: 'rain' -%}
+  {%- elsif uncertain_rain -%}
+    {%- assign state = 'uncertain' -%}
+    {%- assign answer = copy.uncertain -%}
   {%- else -%}
     {%- assign state = 'dry' -%}
     {%- assign answer = 'NO' -%}
@@ -244,6 +250,7 @@ Only rain-only totals identify liquid amounts; mixed or untyped wet hours are un
       {%- assign matches = matches | default: 'clear' -%}
     {%- endif -%}
   {%- endif -%}
+  {%- unless state == 'uncertain' -%}
   {%- assign weekday = local_now | date: '%w' -%}
   {%- assign scene_names = matches | split: '|' -%}
   {%- assign scene_index = weekday | modulo: scene_names.size -%}
@@ -312,6 +319,7 @@ Only rain-only totals identify liquid amounts; mixed or untyped wet hours are un
     {%- if weekday == '5' -%}{%- assign detail = scenes.friday[lang] -%}{%- endif -%}
     {%- if weekday == '6' -%}{%- assign detail = scenes.saturday[lang] -%}{%- endif -%}
   {%- endif -%}
+  {%- endunless -%}
 {%- endif -%}
 
 {%- if current.datetimeEpoch == current_epoch and current_epoch > 0 and tzoffset != nil -%}
@@ -361,6 +369,7 @@ Only rain-only totals identify liquid amounts; mixed or untyped wet hours are un
         <dd class="{{ reading_class }}">{{ current.temp | round }}<span class="{{ unit_class }}">°C</span></dd>
       </div>
     {% endif %}
+    {% unless state == 'uncertain' %}
     <div class="flex flex--row flex--left gap--xsmall">
       <dt class="shrink-0" aria-label="{% if state == 'dry' %}{{ rain_chance }}{% else %}{{ copy.rain }}{% endif %}">{{ rain_percent_icon }}</dt>
       <dd class="flex flex--col flex--left gap--none">
@@ -368,6 +377,7 @@ Only rain-only totals identify liquid amounts; mixed or untyped wet hours are un
         {% if state == 'rain' %}<span class="label label--small">{{ rain_chance }}</span>{% endif %}
       </dd>
     </div>
+    {% endunless %}
     {% if current.humidity != nil %}
       <div class="flex flex--row flex--left gap--xsmall">
         <dt class="shrink-0" aria-label="{{ copy.humidity }}">{{ humidity_icon }}</dt>
@@ -417,16 +427,17 @@ Only rain-only totals identify liquid amounts; mixed or untyped wet hours are un
       {% assign answer_class = 'value--base lg:value--large' %}
       {% assign story_gap = 'gap--none lg:gap--small' %}
   {% endcase %}
-  {% if state == 'unknown' %}
+  {% if state == 'unknown' or state == 'uncertain' %}
     {% assign layout_class = 'layout--center px--3' %}
     {% assign copy_class = 'flex--center text--center w--full' %}
+    {% if state == 'uncertain' %}{% assign copy_class = 'flex--center text--center w--full w--max-72 gap--xsmall' %}{% endif %}
     {% assign answer_class = 'value--large' %}
     {% if format == 'quadrant' %}{% assign answer_class = 'value--base' %}{% endif %}
   {% endif %}
 
   <div class="layout {{ layout_class }}" lang="{{ lang }}" data-umbrella-state="{{ state }}">
     <div class="flex flex--col shrink-0 {{ copy_class }}">
-      <div class="flex flex--col {{ story_gap }} {% if state == 'unknown' or format == 'half_vertical' %}flex--center{% else %}flex--left{% endif %}">
+      <div class="flex flex--col {{ story_gap }} {% if state == 'unknown' or state == 'uncertain' or format == 'half_vertical' %}flex--center{% else %}flex--left{% endif %}">
         <h1 class="{{ question_class }} text--regular">{{ copy.question }}</h1>
         <p class="value {{ answer_class }}">{{ answer }}</p>
         {% if detail != blank %}
