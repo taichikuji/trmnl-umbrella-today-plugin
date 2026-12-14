@@ -8,6 +8,7 @@
     "question": "¿Me llevo el paraguas?",
     "yes": "SÍ",
     "no_data": "Sin datos",
+    "stale": "Datos antiguos",
     "uncertain": "Previsión incierta",
     "peak_precip": "Precip. máx.",
     "wind": "Viento",
@@ -19,6 +20,7 @@
     "question": "Should I bring an umbrella?",
     "yes": "YES",
     "no_data": "No data",
+    "stale": "Stale data",
     "uncertain": "Uncertain forecast",
     "peak_precip": "Peak precip.",
     "wind": "Wind",
@@ -123,7 +125,10 @@
 Both providers stamp accumulated precipitation at the end of the hour.
 Only rain-only totals identify liquid amounts; mixed or untyped wet hours are unknown.
 {%- endcomment -%}
-{%- if current.datetimeEpoch == current_epoch and current_epoch > 0 and tzoffset != nil and weather_age >= 0 and weather_age < 5400 -%}
+{%- assign stale = false -%}
+{%- if current.datetimeEpoch == current_epoch and current_epoch > 0 and tzoffset != nil and weather_age >= 0 -%}
+  {%- assign updated_time = current_epoch | plus: utc_offset | date: '%H:%M' -%}
+  {%- if weather_age >= 5400 -%}{%- assign stale = true -%}{%- endif -%}
   {%- for day in days -%}
     {%- for record in day.hours -%}
     {%- assign hour = record.datetimeEpoch -%}
@@ -322,10 +327,6 @@ Only rain-only totals identify liquid amounts; mixed or untyped wet hours are un
   {%- endunless -%}
 {%- endif -%}
 
-{%- if current.datetimeEpoch == current_epoch and current_epoch > 0 and tzoffset != nil -%}
-  {%- assign updated_time = current.datetimeEpoch | plus: utc_offset | date: '%H:%M' -%}
-{%- endif -%}
-
 {% template umbrella_readings %}
 {%- assign reading_class = 'title title--large lg:title--xxlarge value--tnums' -%}
 {%- assign unit_class = 'value value--xxsmall lg:value--xsmall' -%}
@@ -463,7 +464,9 @@ Only rain-only totals identify liquid amounts; mixed or untyped wet hours are un
   </div>
 
   <div class="title_bar flex flex--row flex--between">
-    {% if format == 'half_vertical' or format == 'quadrant' %}
+    {% if stale and state != 'unknown' %}
+      <span class="label label--outline">{{ copy.stale }}</span>
+    {% elsif format == 'half_vertical' or format == 'quadrant' %}
       <span class="title">Umbrella Today</span>
     {% else %}
       <span class="title">Should I bring an umbrella today?</span>

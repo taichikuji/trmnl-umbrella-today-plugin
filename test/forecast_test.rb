@@ -82,7 +82,7 @@ add.call('negative-rain', 'unknown') { |d| upcoming(d)[0]['precip'] = -1 }
 add.call('invalid-probability', 'unknown') { |d| upcoming(d)[0]['precipprob'] = 101 }
 add.call('missing-hour', 'unknown') { |d| upcoming(d)[2]['datetimeEpoch'] += 3600 }
 add.call('short-window', 'unknown') { |d| d['days'] = [{ 'hours' => upcoming(d).first(9) }] }
-add.call('expired-observation', 'unknown') { |d| d['currentConditions']['datetimeEpoch'] -= 4800 }
+add.call('stale-observation', 'dry') { |d| d['currentConditions']['datetimeEpoch'] -= 4800 }
 add.call('freshness-boundary', 'dry') { |d| d['currentConditions']['datetimeEpoch'] -= 4799 }
 add.call('future-observation', 'unknown') { |d| d['currentConditions']['datetimeEpoch'] += 601 }
 add.call('missing-offset', 'unknown') { |d| d.delete('tzoffset') }
