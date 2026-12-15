@@ -12,7 +12,7 @@ Sample forecast. [All layout previews](TRMNL/README.md#previews).
 
 - **Location** defaults to Barcelona. Search for a city or enter coordinates.
 - **Language** defaults to Spanish. English is also available.
-- Weather comes from [Visual Crossing Weather](https://www.visualcrossing.com/) and refreshes every 30 minutes. No API key is required.
+- Weather data by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The plugin sums rain and showers for its recommendation and refreshes every 30 minutes without an API key.
 
 ## Develop locally
 

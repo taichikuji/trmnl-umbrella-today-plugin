@@ -10,12 +10,12 @@ The current temperature selects the clothing. The existing **YES / NO** recommen
 
 | Current temperature | NO | YES |
 | --- | --- | --- |
-| Below 5 °C | `cold-dry`, with `cold-dry-park` in clear or partly cloudy daylight. `snowy-square` takes precedence for explicit forecast snow. | `cold-rain` or `cold-rain-bus`. |
+| Below 5 °C | `cold-dry`, with `cold-dry-park` in clear or partly cloudy conditions. `snowy-square` takes precedence for explicit forecast snow. | `cold-rain` or `cold-rain-bus`. |
 | 5–<15 °C | Existing dry scenes. | `rain-walk`, `cool-rain-bridge`, or `sharing-umbrella`. `windy-rain` is available for wind. |
 | 15–<25 °C | Existing dry scenes. | `mild-drizzle-market` for ordinary rain, `mild-downpour-kiosk` for a downpour. |
-| 25 °C and up | `lake-sunny`, `summer-beach`, and `summer-watermelon` in clear or partly cloudy daylight, plus `summer-heat` from 27 °C. `summer-watermelon` covers other conditions. | `sunny-rain` in clear or partly cloudy daylight, or `tiny-rain-flowers`. |
+| 25 °C and up | `lake-sunny`, `summer-beach`, and `summer-watermelon` in clear or partly cloudy conditions, plus `summer-heat` from 27 °C. `summer-watermelon` covers other conditions. | `sunny-rain` in clear or partly cloudy conditions, or `tiny-rain-flowers`. |
 
-The downpour illustration uses the existing visual cutoff of 2.5 mm of liquid rain in the selected forecast hour. Snow artwork requires a positive forecast amount explicitly marked as snow only in the validated window. Wet mixed or untyped precipitation shows **Uncertain forecast** unless a separate rain-only interval qualifies for **YES**. Old observations keep the same artwork when the forecast window is complete. Missing or incomplete forecast data shows **No data**.
+The downpour illustration uses the existing visual cutoff of 2.5 mm of liquid rain in the selected forecast hour. Snow artwork depends on positive snowfall. During sleet, rain and showers still count towards **YES**. Old observations keep the same artwork when the forecast window is complete. Missing or incomplete forecast data shows **No data**.
 
 Compatible alternatives rotate by the existing local weekday, so a refresh with the same conditions keeps the same scene. A missing temperature uses general artwork compatible with the recommendation. A missing or invalid forecast keeps the existing **No data** screen.
 
