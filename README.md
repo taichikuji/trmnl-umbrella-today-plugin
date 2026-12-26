@@ -1,10 +1,12 @@
 # Should I bring an umbrella today?
 
-[![TRMNL installs](https://badges.trmnl.us/badge/installs?recipe=561787)](https://trmnl.com/recipes/should-i-bring-an-umbrella-today-561787)
+[![TRMNL installs](https://badges.trmnl.us/badge/installs?recipe=561787)](https://trmnl.com/recipes/561787)
 
 A little illustrated forecast for TRMNL. Get a clear yes or no, see when rain is most likely, and check the temperature on your way out.
 
-<img width="150" alt="Works with TRMNL" src="https://trmnl.com/images/brand/badges/light/works-with-trmnl/trmnl-badge-works-with-light.svg" />
+<a href="https://trmnl.com/recipes/561787"><img width="150" alt="Works with TRMNL" src="https://trmnl.com/images/brand/badges/light/works-with-trmnl/trmnl-badge-works-with-light.svg" /></a>
+
+[View on TRMNL](https://trmnl.com/recipes/561787)
 
 ![Rainy-day umbrella recommendation on TRMNL OG](TRMNL/media/preview_full.webp)
 
